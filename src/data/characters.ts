@@ -21,11 +21,21 @@ export interface CharacterDef {
   notes: string[];
   showcases: string[];
   accent: string;
-  /** skala placeholdera względem bazowego modelu (~długość ciała 46 cm) */
-  scale: number;
-  /** proporcje — Hania wygląda jak półroczny kociak */
-  headRatio: number;
-  legRatio: number;
+  /** warstwy futra (shell fur) — HQ / Lite; 0 = futro krótkie bez warstw */
+  furShells: { hq: number; lite: number };
+  /**
+   * Specyfikacja charakteru → animacji i zachowań (stała dla wszystkich etapów).
+   * gait: postawa i rytm chodu używane przez animator.
+   * behaviours: zachowania do zaimplementowania w etapie autonomii.
+   */
+  personality: {
+    archetype: string;
+    gait: { headCarry: number; tailCarry: number; cadence: number; bounce: number; stepLift: number };
+    traits: string[];
+    behaviours: string[];
+    /** dodatek pokazywany WYŁĄCZNIE na ekranie wyboru (nie jest częścią wyglądu) */
+    accessory: 'tiara' | 'bowtie';
+  };
   walkSpeed: number;
   runSpeed: number;
   /** maks. przewyższenie skoku w świecie gry, m */
@@ -65,9 +75,20 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     notes: [],
     showcases: ['komfort', 'małe przestrzenie', 'hamaki', 'kryjówki', 'detale'],
     accent: '#c27a3a',
-    scale: 0.62,
-    headRatio: 1.28,
-    legRatio: 0.92,
+    furShells: { hq: 0, lite: 0 },
+    personality: {
+      archetype: 'Mała arystokratka',
+      gait: { headCarry: 0.22, tailCarry: 0.35, cadence: 0.85, bounce: 0.4, stepLift: 1.15 },
+      traits: ['gracja, głowa wysoko', 'duma, niezależność, klasa', 'najpierw obserwuje, potem decyduje', 'ostrożna, ale nie niezdarna'],
+      behaviours: [
+        'zatrzymuje się i obserwuje element przed wejściem',
+        'testuje łapką krawędź przed skokiem',
+        'rzadko: źle ocenia odległość / łapka za daleko / traci równowagę → komiczna wpadka',
+        'po wpadce natychmiast wraca do królewskiej postawy (siad, wylizanie łapki, głowa w górę)',
+        'na zaczepki Skazy: spojrzenie z dezaprobatą, odejście wyżej',
+      ],
+      accessory: 'tiara',
+    },
     walkSpeed: 1.0,
     runSpeed: 2.3,
     jumpReach: 1.05,
@@ -121,9 +142,20 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     notes: ['Docelowa waga ok. 8 kg to PROGNOZA — nie aktualna waga.'],
     showcases: ['przestrzeń', 'wspinanie', 'stabilność', 'duże platformy', 'szerokie przejścia', 'obszerne legowiska'],
     accent: '#c9a24a',
-    scale: 0.92,
-    headRatio: 1.0,
-    legRatio: 1.08,
+    furShells: { hq: 12, lite: 5 },
+    personality: {
+      archetype: 'Koci labrador',
+      gait: { headCarry: -0.05, tailCarry: 0.95, cadence: 1.15, bounce: 1.6, stepLift: 1.0 },
+      traits: ['wszędzie i szybko', 'ciekawski, impulsywny, kontaktowy', 'żarłok', 'odważny i inteligentny — entuzjazm wyprzedza rozsądek'],
+      behaviours: [
+        'biega zamiast chodzić, wpada na nowe elementy jako pierwszy',
+        'wszędzie zagląda, wskakuje bez długiego namysłu',
+        'reaguje na jedzenie sprintem; po jedzeniu może zostać mały ślad na pyszczku',
+        'zaczepia Hanię łapą, podąża za nią, czasem kładzie się obok',
+        'nigdy nie jest głupkowaty — szybko się uczy i ponawia skok poprawnie',
+      ],
+      accessory: 'bowtie',
+    },
     walkSpeed: 1.35,
     runSpeed: 3.4,
     jumpReach: 1.35,

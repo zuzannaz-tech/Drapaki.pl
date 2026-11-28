@@ -1,45 +1,82 @@
-import { Suspense, useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useAnimations, useGLTF } from '@react-three/drei';
+import { useGLTF } from '@react-three/drei';
 import { SkeletonUtils } from 'three-stdlib';
+import { RIG_SPEC } from '../../data/anatomy';
 import type { CharacterDef } from '../../data/characters';
+import { useStore } from '../../state/store';
 import type { CatRuntime } from '../world/runtime';
+import { createAnimator } from './animator';
 import { ProceduralCat } from './ProceduralCat';
+import { validateRig } from './rig';
 
 // ─────────────────────────────────────────────────────────────
-//  Punkt wymiany modeli: jeśli def.model.gltfUrl jest ustawione,
-//  ładowany jest (leniwie) autentyczny model GLB Hani/Skazy.
-//  Oczekiwane klipy (opcjonalne): idle, walk, run, jump, sit, sniff.
-//  W przeciwnym razie — proceduralny placeholder.
+//  Punkt wymiany modeli. Jeśli def.model.gltfUrl jest ustawione,
+//  ładowany jest GLB; przed użyciem przechodzi validateRig()
+//  (nazwy + hierarchia + osie + proporcje). Zgodny GLB jest
+//  sterowany TYM SAMYM animatorem co model proceduralny.
+//  Niezgodny → ostrzeżenie w konsoli i powrót do modelu proceduralnego.
 // ─────────────────────────────────────────────────────────────
 
-function GltfCat({ def, rt, url }: { def: CharacterDef; rt: CatRuntime; url: string }) {
-  const { scene, animations } = useGLTF(url);
-  const clone = useMemo(() => SkeletonUtils.clone(scene), [scene]);
-  const { actions, ref } = useAnimations(animations, clone);
-  useEffect(() => {
-    actions.idle?.play();
-  }, [actions]);
-  useFrame(() => {
-    clone.position.copy(rt.pos);
-    clone.rotation.y = rt.yaw;
-    const want = rt.anim === 'peek' ? 'sniff' : rt.anim === 'spin' || rt.anim === 'stretch' ? 'idle' : rt.anim;
-    Object.entries(actions).forEach(([name, a]) => {
-      if (!a) return;
-      if (name === want && !a.isRunning()) a.reset().fadeIn(0.2).play();
-      if (name !== want && a.isRunning()) a.fadeOut(0.2);
-    });
-  });
-  return <primitive ref={ref} object={clone} scale={def.scale} />;
+interface Props {
+  def: CharacterDef;
+  rt: CatRuntime;
+  /** wymuszona liczba warstw futra (studio); domyślnie wg jakości */
+  shells?: number;
+  accessory?: boolean;
 }
 
-export function CatAvatar({ def, rt, emissive }: { def: CharacterDef; rt: CatRuntime; emissive?: number }) {
-  if (def.model.gltfUrl) {
-    return (
-      <Suspense fallback={<ProceduralCat def={def} rt={rt} emissive={emissive} />}>
-        <GltfCat def={def} rt={rt} url={def.model.gltfUrl} />
-      </Suspense>
-    );
+export function GltfCat({ def, rt, scene }: { def: CharacterDef; rt: CatRuntime; scene: THREE.Object3D }) {
+  const { clone, animate } = useMemo(() => {
+    const clone = SkeletonUtils.clone(scene);
+    const bones: Record<string, THREE.Object3D> = {};
+    for (const [n] of RIG_SPEC) {
+      const b = clone.getObjectByName(n);
+      if (b) bones[n] = b;
+    }
+    clone.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.frustumCulled = false;
+      }
+    });
+    return { clone, animate: createAnimator(bones, def) };
+  }, [scene, def]);
+  useFrame((s, dt) => animate(rt, Math.min(dt, 0.08), s.clock.elapsedTime));
+  return <primitive object={clone} />;
+}
+
+function GltfOrFallback({ def, rt, url, shells, hq, accessory }: { def: CharacterDef; rt: CatRuntime; url: string; shells: number; hq: boolean; accessory?: boolean }) {
+  const { scene } = useGLTF(url);
+  const report = useMemo(() => validateRig(scene, def.id), [scene, def.id]);
+  if (!report.ok) {
+    console.warn(`[CatAvatar] ${def.name}: GLB niezgodny ze specyfikacją`, report);
+    return <ProceduralCat def={def} rt={rt} shells={shells} hq={hq} accessory={accessory} />;
   }
-  return <ProceduralCat def={def} rt={rt} emissive={emissive} />;
+  if (report.warnings.length) console.warn(`[CatAvatar] ${def.name}:`, report.warnings);
+  return <GltfCat def={def} rt={rt} scene={scene} />;
+}
+
+export function CatAvatar({ def, rt, shells, accessory }: Props) {
+  const hq = useStore((s) => s.quality) === 'high';
+  const layers = shells ?? (hq ? def.furShells.hq : def.furShells.lite);
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!g.current) return;
+    g.current.position.copy(rt.pos);
+    g.current.rotation.y = rt.yaw + (rt.anim === 'spin' ? rt.animT * 9 : 0);
+  });
+  const fallback = <ProceduralCat def={def} rt={rt} shells={layers} hq={hq} accessory={accessory} />;
+  return (
+    <group ref={g}>
+      {def.model.gltfUrl ? (
+        <Suspense fallback={fallback}>
+          <GltfOrFallback def={def} rt={rt} url={def.model.gltfUrl} shells={layers} hq={hq} accessory={accessory} />
+        </Suspense>
+      ) : (
+        fallback
+      )}
+    </group>
+  );
 }

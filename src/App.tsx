@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from './state/store';
 import { Experience } from './three/Experience';
 import { CharacterSelect } from './ui/CharacterSelect';
@@ -6,7 +7,26 @@ import { useCurtain } from './ui/curtain';
 import { IntroOverlay } from './ui/IntroOverlay';
 import { WorldHUD } from './ui/WorldHUD';
 
+const CatStudio = lazy(() => import('./ui/CatStudio').then((m) => ({ default: m.CatStudio })));
+const isStudio = () => location.hash === '#studio' || new URLSearchParams(location.search).has('studio');
+
 export default function App() {
+  const [studio, setStudio] = useState(isStudio);
+  useEffect(() => {
+    const f = () => setStudio(isStudio());
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, []);
+  if (studio)
+    return (
+      <Suspense fallback={null}>
+        <CatStudio />
+      </Suspense>
+    );
+  return <MainApp />;
+}
+
+function MainApp() {
   const stage = useStore((s) => s.stage);
   const curtain = useCurtain((s) => s.on);
   return (

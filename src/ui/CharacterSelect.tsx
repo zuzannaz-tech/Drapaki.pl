@@ -41,6 +41,7 @@ export function CharacterSelect() {
         <motion.div className="select__head" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9 }}>
           <span className="eyebrow">Wybierz przewodnika</span>
           <h2>Z kim zwiedzasz?</h2>
+          <a className="studio-link" href="#studio">Studio postaci 3D →</a>
         </motion.div>
         {(['hania', 'skaza'] as CharacterId[]).map((id, i) => {
           const c = CHARACTERS[id];

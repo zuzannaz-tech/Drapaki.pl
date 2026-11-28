@@ -73,12 +73,12 @@ const H = {
   white: hex('#e9e3da'),
 };
 const K = {
-  agoutiD: hex('#5f5244'),
-  agoutiL: hex('#9c8b74'),
-  stripe: hex('#2a211b'),
-  stripeMid: hex('#463628'),
-  cream: hex('#d9cbb3'),
-  bib: hex('#e6dccb'),
+  agoutiD: hex('#4b4239'),
+  agoutiL: hex('#86786a'),
+  stripe: hex('#1c1712'),
+  stripeMid: hex('#3a3027'),
+  cream: hex('#c9bba4'),
+  bib: hex('#ddd2c0'),
   tan: hex('#a5784c'),
   paw: hex('#b6a68f'),
 };
@@ -93,8 +93,10 @@ const hania: Record<Region, Painter> = {
     const P = wfbm(u, v, 3.2, 2.6, 11);
     const B = wfbm(u, v, 16, 4.5, 23);
     const shoulder = ss(0.55, 0.75, v) * (1 - ss(0.85, 0.95, v));
-    const amt = ss(0.6, 0.72, P * 0.7 + B * 0.42 + flank * 0.1 + shoulder * 0.1);
-    c = mix(c, mix(H.rust, H.orange, B), amt * 0.92);
+    const amt = ss(0.77, 0.86, P * 0.7 + B * 0.4 + flank * 0.06 + shoulder * 0.03);
+    c = mix(c, mix(H.rust, H.orange, B * 0.7), amt * 0.8);
+    // fine rust brindle hairs
+    c = mix(c, H.rust, ss(0.72, 0.8, fbm(u * 60, v * 12, 29, 2)) * 0.35);
     // white chest blaze (ventral, toward neck)
     const dv = Math.abs(u - 0.5);
     const blaze = ss(0.0, 0.03, (v - 0.8) * 0.55 - dv) * ss(0.78, 0.86, v);
@@ -104,8 +106,8 @@ const hania: Record<Region, Painter> = {
   tail: (u, v) => {
     let c = mix(H.black, H.blackWarm, fbm(u * 10, v * 40, 5, 3) * 0.5);
     const B = wfbm(u, v, 6, 9, 41);
-    const amt = ss(0.62, 0.74, B + (v < 0.55 ? 0.1 : -0.15));
-    return mix(c, mix(H.rust, H.orange, B), amt * 0.85);
+    const amt = ss(0.7, 0.8, B + (v < 0.55 ? 0.06 : -0.15));
+    return mix(c, mix(H.rust, H.orange, B * 0.8), amt * 0.8);
   },
   FL: (u, v) => {
     const c = mix(H.black, H.blackWarm, fbm(u * 8, v * 20, 7, 3) * 0.5);
@@ -116,12 +118,12 @@ const hania: Record<Region, Painter> = {
   FR: (u, v) => {
     const c = mix(H.black, H.blackWarm, fbm(u * 8, v * 20, 8, 3) * 0.5);
     const B = wfbm(u, v, 5, 6, 13);
-    return mix(c, H.rust, ss(0.7, 0.8, B) * (1 - v) * 0.8);
+    return mix(c, H.rust, ss(0.8, 0.88, B) * (1 - v) * 0.6);
   },
   HL: (u, v) => {
     const c = mix(H.black, H.blackWarm, fbm(u * 8, v * 20, 10, 3) * 0.5);
     const B = wfbm(u, v, 5, 5, 31);
-    return mix(c, H.rust, ss(0.68, 0.78, B) * (1 - v * 0.8));
+    return mix(c, H.rust, ss(0.74, 0.82, B) * (1 - v * 0.8) * 0.8);
   },
   HR: (u, v) => mix(H.black, H.blackWarm, fbm(u * 8, v * 20, 12, 3) * 0.5),
 };
@@ -175,10 +177,12 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).normal
 const haniaHead: HeadPainter = (d, u, v) => {
   let c = mix(H.black, H.blackWarm, fbm(u * 40, v * 20, 61, 3) * 0.55);
   // orange blaze on forehead / nose bridge (slightly off-centre, as in photos)
-  const blaze = gauss(d, V(0.07, 0.45, 0.89), 0.11) + gauss(d, V(0.05, 0.25, 0.97), 0.07) * 0.8;
-  c = mix(c, H.orange, ss(0.35, 0.75, blaze + (fbm(u * 30, v * 30, 7, 2) - 0.5) * 0.4) * 0.85);
+  const blaze = gauss(d, V(0.1, 0.42, 0.9), 0.06) + gauss(d, V(0.06, 0.24, 0.97), 0.045) * 0.9;
+  c = mix(c, H.orange, ss(0.45, 0.8, blaze + (fbm(u * 30, v * 30, 7, 2) - 0.5) * 0.35) * 0.8);
+  // white chin (continues into the chest blaze)
+  c = mix(c, H.white, ss(0.45, 0.75, gauss(d, V(0, -0.9, 0.42), 0.16)) * 0.85);
   // light patch on the lower left part of the muzzle
-  const patch = gauss(d, V(0.3, -0.42, 0.86), 0.12);
+  const patch = gauss(d, V(0.27, -0.42, 0.87), 0.09);
   c = mix(c, H.cream, ss(0.4, 0.7, patch + (fbm(u * 25, v * 25, 71, 2) - 0.5) * 0.3));
   // fine rust flecks on cheeks
   const fleck = fbm(u * 18, v * 18, 81, 3);
@@ -200,7 +204,9 @@ const skazaHead: HeadPainter = (d, u, v) => {
   c = mix(c, K.tan, gauss(d, V(0, 0.12, 0.99), 0.09) * 0.8);
   // cream muzzle, whisker pads, chin and eye rims
   const muzzle = gauss(d, V(0, -0.42, 0.9), 0.2) + gauss(d, V(0, -0.85, 0.5), 0.22);
-  c = mix(c, K.bib, ss(0.35, 0.7, muzzle));
+  c = mix(c, K.bib, ss(0.3, 0.65, muzzle));
+  // lighter lower face / cheeks (Maine Coon kitten)
+  c = mix(c, K.cream, ss(0.0, -0.35, d.y) * ss(0.1, 0.6, d.z) * 0.55);
   const rim = gauss(d, V(0.44, 0.06, 0.9), 0.09) + gauss(d, V(-0.44, 0.06, 0.9), 0.09);
   return mix(c, K.cream, ss(0.3, 0.8, rim) * 0.6);
 };
@@ -358,5 +364,7 @@ export function strandTexture() {
     false,
   );
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
   return t;
 }

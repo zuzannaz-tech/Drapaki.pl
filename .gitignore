@@ -5,3 +5,4 @@ dist
 
 # prywatne referencje (zdjęcia kotów) — nigdy do repozytorium
 private/
+tsconfig.tsbuildinfo
