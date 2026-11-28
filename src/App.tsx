@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from './state/store';
 import { Experience } from './three/Experience';
@@ -8,6 +8,25 @@ import { IntroOverlay } from './ui/IntroOverlay';
 import { WorldHUD } from './ui/WorldHUD';
 
 const CatStudio = lazy(() => import('./ui/CatStudio').then((m) => ({ default: m.CatStudio })));
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+function NoWebGL() {
+  return (
+    <div className="nogl">
+      <span className="brand__mark">DRAPAKI</span>
+      <h1>Świat Hani i Skazy potrzebuje grafiki 3D.</h1>
+      <p>Ta przeglądarka lub urządzenie nie obsługuje WebGL, więc nie możemy wyświetlić przestrzeni 3D. Otwórz stronę w aktualnym Chrome, Safari lub Firefox albo włącz akcelerację sprzętową.</p>
+    </div>
+  );
+}
+
 const isStudio = () => location.hash === '#studio' || new URLSearchParams(location.search).has('studio');
 
 export default function App() {
@@ -17,13 +36,18 @@ export default function App() {
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
+  if (!hasWebGL()) return <NoWebGL />;
   if (studio)
     return (
       <Suspense fallback={null}>
         <CatStudio />
       </Suspense>
     );
-  return <MainApp />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <MainApp />
+    </MotionConfig>
+  );
 }
 
 function MainApp() {

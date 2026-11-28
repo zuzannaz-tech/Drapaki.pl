@@ -292,3 +292,10 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .studio__panel .seg button { padding: 7px 2px; font-size: 10px; }
 .studio__report { white-space: pre-wrap; font-size: 10.5px; line-height: 1.5; color: var(--ink-dim); margin: 10px 0 0; max-height: 160px; overflow: auto; font-family: ui-monospace, monospace; }
 @media (max-width: 980px) { .studio__panel { left: 16px; bottom: 16px; padding: 12px; } }
+
+.nogl { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 18px; max-width: 560px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left, 0px)); }
+.nogl h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 6vw, 46px); line-height: 1.1; margin: 0; }
+.nogl p { color: var(--ink-dim); line-height: 1.7; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
