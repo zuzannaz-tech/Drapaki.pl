@@ -1,9 +1,13 @@
 import * as THREE from 'three';
-import { Suspense, useMemo, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment, Html, Lightformer, OrbitControls, Sparkles } from '@react-three/drei';
 import { motion } from 'framer-motion';
-import { COLLECTION, ITEM, assemblyHeight, checkAssembly, hasModel, type CollectionId } from '../../data/collection';
+import { COLLECTION, ITEM, assemblyHeight, checkAssembly, hasModel, layout, type CollectionId } from '../../data/collection';
+import { memoriesFor } from '../../data/memories';
+import { useMemory } from '../../state/memoryStore';
+import { MemoryFragment, MemoryHint, useCompact } from '../memory/MemoryFragment';
+import { FINISHES, MODULE_SURFACES, SURFACE_GROUP, SURFACE_LABEL, type Surface } from '../../data/collectionMaterials';
 import { useStore } from '../../state/store';
 import { CollectionAssembly, CollectionModel } from '../../three/collection/CollectionAssembly';
 
@@ -75,12 +79,48 @@ function ProductView({ id, hq }: { id: CollectionId; hq: boolean }) {
   );
 }
 
+/** warm light falling onto the selected module (+ dust in the beam on HQ); eases the orbit target once */
+function ModuleLight({ uid, hq }: { uid: string | null; hq: boolean }) {
+  const assembly = useStore((s) => s.assembly);
+  const p = useMemo(() => layout(assembly).find((x) => x.uid === uid), [assembly, uid]);
+  const spot = useRef<THREE.SpotLight>(null);
+  const target = useMemo(() => new THREE.Object3D(), []);
+  const ease = useRef(0);
+  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
+  useEffect(() => {
+    ease.current = 0.9;
+  }, [uid]);
+  useFrame((_, dt) => {
+    if (!p) return;
+    target.position.set(p.position[0], p.position[1] + 0.08, p.position[2]);
+    if (spot.current) {
+      spot.current.target = target;
+      spot.current.intensity = THREE.MathUtils.lerp(spot.current.intensity, 3.5, 1 - Math.exp(-dt * 3));
+    }
+    if (controls && ease.current > 0) {
+      ease.current -= dt;
+      controls.target.lerp(target.position, 1 - Math.exp(-dt * 4));
+      controls.update();
+    }
+  });
+  if (!p) return null;
+  return (
+    <>
+      <primitive object={target} />
+      <spotLight ref={spot} position={[p.position[0] + 0.35, p.position[1] + 1.25, p.position[2] + 0.45]} angle={0.32} penumbra={0.9} decay={1.6} intensity={0} color="#ffd29a" />
+      {hq && <Sparkles count={36} scale={[0.5, 0.9, 0.5]} position={[p.position[0] + 0.12, p.position[1] + 0.5, p.position[2] + 0.15]} size={1.6} speed={0.15} opacity={0.5} color="#ffe2b0" />}
+    </>
+  );
+}
+
 function AssemblyView({ selected, onSelect }: { selected: string | null; onSelect: (uid: string) => void }) {
   const assembly = useStore((s) => s.assembly);
+  const hq = useStore((s) => s.quality) === 'high';
   const h = Math.max(0.8, assemblyHeight(assembly));
   return (
     <Stage target={[0, h * 0.5, 0]} dist={h * 1.55 + 0.6}>
       <CollectionAssembly assembly={assembly} selected={selected} onSelect={onSelect} />
+      <ModuleLight uid={selected} hq={hq} />
     </Stage>
   );
 }
@@ -143,10 +183,60 @@ function AssemblyEditor({ selected, onSelect }: { selected: string | null; onSel
           </li>
         ))}
       </ul>
+      {selected && <FinishPicker uid={selected} />}
+      <SavedBadge />
       <button className="btn btn--sm btn--ghost" onClick={reset}>
         ↺ Zestaw startowy
       </button>
     </div>
+  );
+}
+
+/** materiały zaznaczonego modułu — osobno dla każdej powierzchni, tylko ta instancja */
+function FinishPicker({ uid }: { uid: string }) {
+  const assembly = useStore((s) => s.assembly);
+  const setFinish = useStore((s) => s.setModuleFinish);
+  const node = [...assembly.axis, ...assembly.side].find((n) => n.uid === uid);
+  if (!node) return null;
+  const surf = MODULE_SURFACES[node.id];
+  if (!surf) return <p className="faint atelier__note">Dla tego modułu nie ma jeszcze map powierzchni.</p>;
+  const list = (['wood', 'soft', 'metal'] as Surface[]).filter((k) => surf[k]);
+  return (
+    <div className="atelier__finish">
+      <span className="eyebrow">Materiały · {ITEM[node.id].label}</span>
+      {list.map((k) => {
+        const kind = k === 'soft' ? surf.soft?.kind : undefined;
+        const group = SURFACE_GROUP(k, kind);
+        const cur = node.finish?.[k] ?? null;
+        return (
+          <div key={k} className="atelier__surface">
+            <small>{SURFACE_LABEL(k, kind)}</small>
+            <div className="atelier__swatches" role="radiogroup" aria-label={SURFACE_LABEL(k, kind)}>
+              <button role="radio" aria-checked={cur === null} className={`swatch swatch--orig ${cur === null ? 'is-on' : ''}`} onClick={() => setFinish(uid, k, null)} title="Oryginał z modelu">
+                <span>Oryginał</span>
+              </button>
+              {FINISHES.filter((f) => f.group === group).map((f) => (
+                <button key={f.id} role="radio" aria-checked={cur === f.id} className={`swatch ${cur === f.id ? 'is-on' : ''}`} onClick={() => setFinish(uid, k, f.id)} title={f.label}>
+                  <i style={{ background: f.color }} />
+                  <span>{f.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function SavedBadge() {
+  const saved = useStore((s) => s.assemblySaved);
+  if (!saved) return null;
+  const t = new Date(saved.at);
+  return (
+    <p className="faint atelier__saved">
+      Wersja {saved.rev} · zapisano {t.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
+    </p>
   );
 }
 
@@ -162,6 +252,23 @@ export function CollectionAtelier() {
   const [selected, setSelected] = useState<string | null>(null);
   const it = ITEM[active];
   const hq = quality === 'high';
+  const guide = useStore((s) => s.guide);
+  const assembly = useStore((s) => s.assembly);
+  const mem = useMemory();
+  const compact = useCompact();
+  const moduleMemories = useMemo(() => memoriesFor(active, guide), [active, guide]);
+  // zmiana modułu / zakładki zamyka otwarte wspomnienie i podpowiedź
+  useEffect(() => {
+    useMemory.getState().close();
+    useMemory.getState().dismissHint();
+  }, [active, tab]);
+  // zaznaczenie modułu w konstrukcji → delikatna podpowiedź (raz na moduł)
+  useEffect(() => {
+    if (!selected) return;
+    const n = [...assembly.axis, ...assembly.side].find((x) => x.uid === selected);
+    if (n) useMemory.getState().suggest(n.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
 
   return (
     <motion.section className="atelier" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }} aria-label="Kolekcja Boska Anomalia">
@@ -205,6 +312,8 @@ export function CollectionAtelier() {
           <div className="atelier__view">
             <ProductView id={active} hq={hq} />
             <span className="atelier__hint">Przeciągnij, aby obrócić · kółko / szczypanie — przybliżenie</span>
+            <MemoryHint />
+            {!compact && <MemoryFragment />}
           </div>
           <div className="atelier__info">
             <span className="eyebrow">{ROLE[it.role]}</span>
@@ -219,9 +328,25 @@ export function CollectionAtelier() {
               <dt>Model 3D</dt>
               <dd>{it.sourceFile ?? 'niedostarczony'}</dd>
             </dl>
-            <button className="btn btn--gold" disabled={!hasModel(active)} onClick={() => addModule(active)}>
+            <button className="btn btn--gold" disabled={!hasModel(active)} onClick={() => (addModule(active), mem.suggest(active, true))}>
               Dodaj do konstrukcji
             </button>
+            {moduleMemories.length > 0 && (
+              <div className="atelier__memories">
+                <span className="eyebrow">Wspomnienia · {moduleMemories.length}</span>
+                <div className="atelier__memthumbs">
+                  {moduleMemories.map((m) => (
+                    <button key={m.id} className={mem.open?.id === m.id ? 'is-on' : ''} onClick={() => mem.openMemory(m)} title={m.action} aria-label={`Zobacz wspomnienie: ${m.action}`}>
+                      <img src={import.meta.env.BASE_URL + m.poster} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+                <button className="btn btn--sm btn--ghost" onClick={() => mem.openMemory(moduleMemories[0])}>
+                  Zobacz wspomnienie
+                </button>
+                {compact && <MemoryFragment placement="inline" />}
+              </div>
+            )}
             {it.fileIssue && <p className="atelier__issue-file">{it.fileIssue}</p>}
             {it.spans && <p className="atelier__issue-file">Element rozpinany: w obecnym systemie mocowany jednym końcem do ramienia łącznika — mocowanie drugiego końca wymaga weryfikacji.</p>}
             {note && <p className="atelier__note">{note}</p>}
@@ -232,8 +357,13 @@ export function CollectionAtelier() {
           <div className="atelier__view">
             <AssemblyView selected={selected} onSelect={setSelected} />
             <span className="atelier__hint">Kliknij moduł, aby go zaznaczyć</span>
+            <MemoryHint />
+            {!compact && <MemoryFragment />}
           </div>
-          <AssemblyEditor selected={selected} onSelect={setSelected} />
+          <div className="atelier__buildcol">
+            {compact && <MemoryFragment placement="inline" />}
+            <AssemblyEditor selected={selected} onSelect={setSelected} />
+          </div>
         </div>
       )}
     </motion.section>

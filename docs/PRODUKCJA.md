@@ -92,3 +92,9 @@ Ocena zawsze na zestawieniu ze zdjęciami: przód, bok, tył, 3/4, neutralna poz
 5. Umaszczenie zgodne ze zdjęciami (pozycje znaczeń).
 6. Deformacja: chód, bieg, skok, siad bez łamania anatomii.
 7. Wydajność: futro i model mieszczą się w budżecie Lite na telefonie (pomiar w `#studio`).
+
+## 6. Materiały kolekcji i wspomnienia (etap 4)
+
+**Materiały (PBR).** Każdy moduł ma maskę powierzchni w UV (`public/collection/masks/<ID>.png`: R drewno, G tkanina/drapak, B metal), wyliczoną z oryginalnych tekstur (`scripts/surface_masks.py`). Shader (`src/three/collection/finishMaterial.ts`) przemnaża nowy kolor przez względną jasność oryginalnej tekstury, więc słoje i splot zostają; normal/roughness/UV nietknięte. Każda instancja ma własny klon materiału (bez współdzielonej mutacji), program GPU jest wspólny. Biblioteka: `src/data/collectionMaterials.ts`. Ograniczenie: maski automatyczne — drobne nieścisłości na granicach wysp UV; docelowo osobne materiały w plikach źródłowych.
+
+**Wspomnienia.** Manifest: `src/data/memories.ts` (plik, kot, moduł, długość, proporcje, plakat WebP, widoczna akcja, status, rodzaj, aiGenerated). Pliki w `public/memories/` pod oryginalnymi nazwami, bez zmian treści. Status `review` = nie pokazywane. Zasady: jeden film naraz, wyciszony, bez pętli, nic nie odtwarza się samo (tylko podpowiedź), opisy wyłącznie tego, co widać. Nowe filmy: dodać plik + plakat (`ffmpeg -ss 1.2 -i X.mp4 -frames:v 1 -vf scale='min(720,iw)':-2 -c:v libwebp -quality 72 posters/X.webp`) i wpis w manifeście; kota przypisywać tylko przy pewnym rozpoznaniu.

@@ -6,6 +6,7 @@ import type { CharacterId } from '../../data/types';
 import { useStore } from '../../state/store';
 import { groundHeight, obstaclesFor, perchesFor, planJumps, type Perch, type Placed, type Poi, type Obstacle } from './navigation';
 import { camCtl, catCommands, catRt, keys, nearPoi, type AnimName } from './runtime';
+import { emitGuideEvent } from '../../lib/guideEvents';
 
 // ─────────────────────────────────────────────────────────────
 //  Sterowanie kotem: klawiatura (WASD/strzałki, Shift, Spacja, C, E, T),
@@ -431,6 +432,7 @@ export function CatController({ character, placed, pois, extra }: Props) {
             if (k >= 1) {
               catRt.pos.set(a.x, a.y, a.z);
               catRt.perchId = a.perch?.id ?? null;
+              if (a.perch) emitGuideEvent('catLanded', { cat: character, perchId: a.perch.id, elementId: a.perch.elementId });
               catRt.grounded = !a.perch;
               catRt.anim = 'idle';
               catRt.jumpT = 0;

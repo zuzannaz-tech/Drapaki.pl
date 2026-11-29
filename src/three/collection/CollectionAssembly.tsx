@@ -3,6 +3,8 @@ import { Suspense, useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { ITEM, WORK_SCALE, collectionUrl, layout, type Assembly, type CollectionId } from '../../data/collection';
 import type { Obstacle, Perch } from '../world/navigation';
+import type { ModuleFinish } from '../../data/collectionMaterials';
+import { applyFinish, makeFinishMaterial } from './finishMaterial';
 
 // ─────────────────────────────────────────────────────────────
 //  Modele kolekcji w scenach 3D. Klony dzielą geometrię i materiały
@@ -12,7 +14,7 @@ import type { Obstacle, Perch } from '../world/navigation';
 // deferred release: survives StrictMode's mount → unmount → mount and quick re-selection
 const pendingRelease = new Map<string, ReturnType<typeof setTimeout>>();
 
-export function CollectionModel({ id, hq, dispose = false, ground = false }: { id: CollectionId; hq: boolean; dispose?: boolean; ground?: boolean }) {
+export function CollectionModel({ id, hq, dispose = false, ground = false, finish }: { id: CollectionId; hq: boolean; dispose?: boolean; ground?: boolean; finish?: ModuleFinish }) {
   const url = collectionUrl(id, hq);
   const { scene } = useGLTF(url);
   const obj = useMemo(() => {
@@ -22,11 +24,28 @@ export function CollectionModel({ id, hq, dispose = false, ground = false }: { i
       if (m.isMesh) {
         m.castShadow = true;
         m.receiveShadow = true;
+        // own material instance per placed module (textures + shader program shared)
+        m.material = makeFinishMaterial(m.material as THREE.MeshStandardMaterial, id);
         (m.material as THREE.MeshStandardMaterial).envMapIntensity = 0.8;
       }
     });
     return c;
-  }, [scene]);
+  }, [scene, id]);
+  useEffect(() => {
+    obj.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) applyFinish(m.material as THREE.Material, finish);
+    });
+  }, [obj, finish]);
+  // material instances are released with the module (shared textures stay cached)
+  useEffect(
+    () => () =>
+      obj.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) (m.material as THREE.Material).dispose();
+      }),
+    [obj],
+  );
   // optional: stand on y=0, centred in x/z (product view)
   const offset = useMemo(() => {
     if (!ground) return [0, 0, 0] as [number, number, number];
@@ -71,6 +90,7 @@ export function CollectionModel({ id, hq, dispose = false, ground = false }: { i
 
 export function CollectionAssembly({ assembly, hq = false, selected, onSelect }: { assembly: Assembly; hq?: boolean; selected?: string | null; onSelect?: (uid: string) => void }) {
   const placements = useMemo(() => layout(assembly), [assembly]);
+  const finishes = useMemo(() => Object.fromEntries([...assembly.axis, ...assembly.side].map((n) => [n.uid, n.finish])), [assembly]);
   return (
     <group>
       {placements.map((p) => (
@@ -89,7 +109,7 @@ export function CollectionAssembly({ assembly, hq = false, selected, onSelect }:
           }
         >
           <Suspense fallback={null}>
-            <CollectionModel id={p.id} hq={hq} />
+            <CollectionModel id={p.id} hq={hq} finish={finishes[p.uid]} />
           </Suspense>
           {selected === p.uid && <SelectionRing id={p.id} />}
         </group>

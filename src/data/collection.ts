@@ -1,3 +1,4 @@
+import type { ModuleFinish } from './collectionMaterials';
 // ─────────────────────────────────────────────────────────────
 //  KOLEKCJA BOSKA ANOMALIA — rejestr modułów i ich modeli 3D.
 //
@@ -173,6 +174,8 @@ export interface AxisNode {
   id: CollectionId;
   /** obrót w osi pionowej, krok 45° */
   rot: number;
+  /** wykończenie powierzchni (brak = oryginał z modelu) */
+  finish?: ModuleFinish;
 }
 export interface SideNode {
   uid: string;
@@ -180,6 +183,7 @@ export interface SideNode {
   /** uid łącznika i numer ramienia (0..3) */
   connector: string;
   arm: number;
+  finish?: ModuleFinish;
 }
 export interface Assembly {
   axis: AxisNode[];

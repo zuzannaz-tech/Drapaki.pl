@@ -8,6 +8,7 @@ import { postHeight } from '../lib/geometry';
 import { DEFAULT_PROFILE } from '../lib/recommend';
 import { emitGuideEvent } from '../lib/guideEvents';
 import { DEFAULT_ASSEMBLY, ITEM, type Assembly, type CollectionId } from '../data/collection';
+import type { Surface } from '../data/collectionMaterials';
 
 export type Stage = 'intro' | 'select' | 'world';
 export type Panel = null | 'profile' | 'collection' | 'configure' | 'materials' | 'proposals' | 'quote';
@@ -91,6 +92,9 @@ interface State {
   /** co stoi w centrum świata: konstrukcja z kolekcji lub parametryczna */
   buildMode: 'collection' | 'parametric';
   assemblyNote: string | null;
+  /** ostatni zapis konstrukcji (wersja rośnie przy każdej zmianie) */
+  assemblySaved: { rev: number; at: string } | null;
+  setModuleFinish(uid: string, surface: Surface, finishId: string | null): void;
   setBuildMode(m: 'collection' | 'parametric'): void;
   addModule(id: CollectionId): void;
   removeModule(uid: string): void;
@@ -134,6 +138,15 @@ const persisted = load();
 
 // konstrukcja z kolekcji — zapisywana osobno (pomija moduły nieznane lub niedostępne)
 const ASSEMBLY_KEY = 'drapaki.assembly.v1';
+const ASSEMBLY_META_KEY = 'drapaki.assembly.meta.v1';
+function loadSavedMeta(): { rev: number; at: string } | null {
+  try {
+    const raw = localStorage.getItem(ASSEMBLY_META_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 function loadAssembly(): Assembly | null {
   try {
     const raw = localStorage.getItem(ASSEMBLY_KEY);
@@ -175,6 +188,17 @@ export const useStore = create<State>((set, get) => {
     assembly: loadAssembly() ?? JSON.parse(JSON.stringify(DEFAULT_ASSEMBLY)),
     buildMode: 'collection',
     assemblyNote: null,
+    assemblySaved: loadSavedMeta(),
+    setModuleFinish: (uid, surface, finishId) => {
+      const a: Assembly = JSON.parse(JSON.stringify(get().assembly));
+      const n = [...a.axis, ...a.side].find((x) => x.uid === uid);
+      if (!n) return;
+      const f = { ...(n.finish ?? {}) };
+      if (finishId) f[surface] = finishId;
+      else delete f[surface];
+      n.finish = f;
+      set({ assembly: a, assemblyNote: null });
+    },
     setBuildMode: (buildMode) => set({ buildMode }),
     addModule: (id) => {
       const a: Assembly = JSON.parse(JSON.stringify(get().assembly));
@@ -404,7 +428,10 @@ export const useStore = create<State>((set, get) => {
 
 useStore.subscribe((s, prev) => {
   if (s.assembly === prev.assembly) return;
+  const meta = { rev: (s.assemblySaved?.rev ?? 0) + 1, at: new Date().toISOString() };
+  useStore.setState({ assemblySaved: meta });
   try {
+    localStorage.setItem(ASSEMBLY_META_KEY, JSON.stringify(meta));
     localStorage.setItem(ASSEMBLY_KEY, JSON.stringify(s.assembly));
   } catch {
     /* storage unavailable — ignore */

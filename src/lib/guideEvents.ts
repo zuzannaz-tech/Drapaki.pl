@@ -5,6 +5,8 @@ import type { CharacterId } from '../data/types';
 type Events = {
   catsRevealed: void;
   guideSelected: CharacterId;
+  /** kot wylądował na punkcie; elementId = uid modułu kolekcji (jeśli dotyczy) */
+  catLanded: { cat: CharacterId; perchId: string; elementId?: string };
 };
 
 type Handler<T> = (payload: T) => void;

@@ -1,3 +1,4 @@
+import { MemoryFragment, MemoryHint } from './memory/MemoryFragment';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { CHARACTERS } from '../data/characters';
@@ -194,6 +195,12 @@ export function WorldHUD() {
       <ChapterNav />
       <DialogBox />
       <PoiPrompt />
+      {panel !== 'collection' && (
+        <>
+          <MemoryHint placement="world" />
+          <MemoryFragment placement="world" />
+        </>
+      )}
       <Controls />
       <AnimatePresence mode="wait">
         {panel === 'profile' && <ProfilePanel key="profile" />}
