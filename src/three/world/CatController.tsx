@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { CHARACTERS, pick } from '../../data/characters';
 import type { CharacterId } from '../../data/types';
 import { useStore } from '../../state/store';
-import { groundHeight, obstaclesFor, perchesFor, planJumps, type Perch, type Placed, type Poi } from './navigation';
+import { groundHeight, obstaclesFor, perchesFor, planJumps, type Perch, type Placed, type Poi, type Obstacle } from './navigation';
 import { camCtl, catCommands, catRt, keys, nearPoi, type AnimName } from './runtime';
 
 // ─────────────────────────────────────────────────────────────
@@ -26,6 +26,8 @@ interface Props {
   character: CharacterId;
   placed: Placed[];
   pois: Poi[];
+  /** dodatkowe punkty/przeszkody (np. konstrukcja z kolekcji) */
+  extra?: { perches: Perch[]; obstacles: Obstacle[] };
 }
 
 export const moveTarget = { x: 0, z: 0, active: false };
@@ -34,10 +36,10 @@ export const poiRequest = { id: null as string | null };
 
 const tmp = new THREE.Vector3();
 
-export function CatController({ character, placed, pois }: Props) {
+export function CatController({ character, placed, pois, extra }: Props) {
   const def = CHARACTERS[character];
-  const perches = useMemo(() => placed.flatMap(perchesFor), [placed]);
-  const obstacles = useMemo(() => placed.flatMap(obstaclesFor), [placed]);
+  const perches = useMemo(() => [...placed.flatMap(perchesFor), ...(extra?.perches ?? [])], [placed, extra]);
+  const obstacles = useMemo(() => [...placed.flatMap(obstaclesFor), ...(extra?.obstacles ?? [])], [placed, extra]);
   const queue = useRef<Action[]>([]);
   const cur = useRef<{ a: Action; t: number; from?: THREE.Vector3; dur?: number } | null>(null);
   const idleTime = useRef(0);

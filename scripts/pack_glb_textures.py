@@ -26,12 +26,21 @@ def enc(data, px, q, keep_if_same):
     im.save(out, 'JPEG', quality=q, optimize=True)
     return out.getvalue()
 
-for im in j['images']:
-    name = im.get('name', '')
+# texture role from the material (works for unnamed images too)
+role = {}
+for m in j.get('materials', []):
+    pbr = m.get('pbrMetallicRoughness', {})
+    for key, r in (('normalTexture', 'normal'),):
+        if key in m: role[j['textures'][m[key]['index']]['source']] = r
+    if 'metallicRoughnessTexture' in pbr: role[j['textures'][pbr['metallicRoughnessTexture']['index']]['source']] = 'mr'
+    if 'baseColorTexture' in pbr: role[j['textures'][pbr['baseColorTexture']['index']]['source']] = 'color'
+
+for k, im in enumerate(j['images']):
+    name = im.get('name', '') or role.get(k, '')
     i = im['bufferView']
     if 'normal' in name:
         blobs[i] = enc(blobs[i], npx, 92, False)
-    elif 'metallic' in name:
+    elif 'metallic' in name or name == 'mr':
         blobs[i] = enc(blobs[i], mpx, 88, False)
     else:
         blobs[i] = enc(blobs[i], cpx, 90, True)

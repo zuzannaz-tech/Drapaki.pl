@@ -5,6 +5,7 @@ import { CHAPTERS, useStore } from '../state/store';
 import { camCtl, catCommands, nearPoi } from '../three/world/runtime';
 import { useCurtain } from './curtain';
 import { ConfiguratorPanel } from './panels/ConfiguratorPanel';
+import { CollectionAtelier } from './panels/CollectionAtelier';
 import { MaterialsPanel } from './panels/MaterialsPanel';
 import { ProfilePanel } from './panels/ProfilePanel';
 import { ProposalsPanel } from './panels/ProposalsPanel';
@@ -15,9 +16,9 @@ function ChapterNav() {
   const go = useStore((s) => s.goChapter);
   return (
     <nav className="chapters" aria-label="Rozdziały">
-      {CHAPTERS.map((c) => (
-        <button key={c.id} className={`chapter ${chapter === c.id ? 'is-active' : ''} ${chapter > c.id ? 'is-done' : ''}`} onClick={() => go(c.id)}>
-          <span className="chapter__n">{c.id + 1}</span>
+      {CHAPTERS.map((c, i) => (
+        <button key={c.id} className={`chapter ${chapter === c.id ? 'is-active' : ''} ${CHAPTERS.findIndex((x) => x.id === chapter) > i ? 'is-done' : ''}`} onClick={() => go(c.id)}>
+          <span className="chapter__n">{i + 1}</span>
           <span className="chapter__t">{typeof window !== 'undefined' && window.innerWidth < 980 ? c.short : c.title}</span>
         </button>
       ))}
@@ -32,7 +33,7 @@ function DialogBox() {
   const go = useStore((s) => s.goChapter);
   const clear = useStore((s) => s.clearDialog);
   const def = CHARACTERS[character];
-  const next = CHAPTERS[chapter + 1];
+  const next = CHAPTERS[CHAPTERS.findIndex((c) => c.id === chapter) + 1];
 
   useEffect(() => {
     if (!dialog) return;
@@ -196,6 +197,7 @@ export function WorldHUD() {
       <Controls />
       <AnimatePresence mode="wait">
         {panel === 'profile' && <ProfilePanel key="profile" />}
+        {panel === 'collection' && <CollectionAtelier key="collection" />}
         {panel === 'configure' && <ConfiguratorPanel key="configure" />}
         {panel === 'materials' && <MaterialsPanel key="materials" />}
         {panel === 'proposals' && <ProposalsPanel key="proposals" />}

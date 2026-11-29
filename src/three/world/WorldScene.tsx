@@ -9,6 +9,7 @@ import { useStore } from '../../state/store';
 import { CatAvatar } from '../characters/CatAvatar';
 import { makeMaterials } from '../materials/MaterialLibrary';
 import { Structure } from '../structure/Structure';
+import { CollectionAssembly, assemblyNavigation } from '../collection/CollectionAssembly';
 import { CatController, moveTarget, perchRequest, poiRequest } from './CatController';
 import { FollowCamera } from './FollowCamera';
 import { highestPost, type Placed, type Poi } from './navigation';
@@ -219,11 +220,18 @@ export function WorldScene() {
 
   useEffect(() => resetRuntime(), [character]);
 
-  const placed: Placed[] = useMemo(() => [{ key: 'main', config, offset: [0, 0, 0], label: config.name }, ...SHOWROOM], [config]);
+  const buildMode = useStore((s) => s.buildMode);
+  const assembly = useStore((s) => s.assembly);
+  const fromCollection = buildMode === 'collection';
+  const placed: Placed[] = useMemo(
+    () => (fromCollection ? SHOWROOM : [{ key: 'main', config, offset: [0, 0, 0], label: config.name }, ...SHOWROOM]),
+    [config, fromCollection],
+  );
+  const extra = useMemo(() => (fromCollection ? assemblyNavigation(assembly) : undefined), [assembly, fromCollection]);
 
   const pois: Poi[] = useMemo(
-    () => [{ id: 'structure', label: config.name, x: 0, z: 0, y: Math.min(1.4, highestPost(config) * 0.006), who: 'both', camDist: 3.4 }, ...STATIC_POIS],
-    [config],
+    () => [{ id: 'structure', label: fromCollection ? 'Twoja konstrukcja — kolekcja Boska Anomalia' : config.name, x: 0, z: 0, y: fromCollection ? 0.9 : Math.min(1.4, highestPost(config) * 0.006), who: 'both', camDist: 3.4 }, ...STATIC_POIS],
+    [config, fromCollection],
   );
 
   const onSelect = (id: string | null) => {
@@ -247,7 +255,11 @@ export function WorldScene() {
       <NeuralNetwork radius={9} count={hq ? 7 : 4} progress={1} opacity={0.35} y={-0.01} flat />
       <Sparkles count={hq ? 160 : 50} scale={[12, 4, 12]} position={[0, 2, 0]} size={2.2} speed={0.25} color="#d9b46a" opacity={0.6} />
 
-      <Structure config={config} hq={hq} selectedId={panel === 'configure' || panel === 'materials' ? selectedId : null} onSelect={onSelect} />
+      {fromCollection ? (
+        <CollectionAssembly assembly={assembly} />
+      ) : (
+        <Structure config={config} hq={hq} selectedId={panel === 'configure' || panel === 'materials' ? selectedId : null} onSelect={onSelect} />
+      )}
       {SHOWROOM.map((p) => (
         <Structure key={p.key} config={p.config} hq={hq} position={p.offset} context={false} />
       ))}
@@ -258,7 +270,7 @@ export function WorldScene() {
 
       <CatAvatar def={def} rt={catRt} />
       <CatShadowBlob />
-      <CatController character={character} placed={placed} pois={pois} />
+      <CatController character={character} placed={placed} pois={pois} extra={extra} />
       <FollowCamera pois={pois} />
 
       <ContactShadows position={[0, 0.003, 0]} opacity={0.65} scale={14} blur={2.4} far={3} resolution={hq ? 1024 : 256} frames={hq ? Infinity : 1} />

@@ -175,7 +175,7 @@ export function makeMaterials(sel: MaterialSelection, hq: boolean): StructureMat
   const woodMap = woodTexture(w.base, w.grain, size);
   const wood = new THREE.MeshPhysicalMaterial({
     map: woodMap,
-    bumpMap: hq ? woodTexture(w.base, w.grain, size, true) : undefined,
+    ...(hq ? { bumpMap: woodTexture(w.base, w.grain, size, true) } : {}),
     bumpScale: 0.6,
     roughness: w.roughness,
     clearcoat: 0.35,
@@ -187,7 +187,7 @@ export function makeMaterials(sel: MaterialSelection, hq: boolean): StructureMat
     color: m.color,
     metalness: m.metalness,
     roughness: m.roughness,
-    roughnessMap: m.brushed ? brushedTexture(size) : undefined,
+    ...(m.brushed ? { roughnessMap: brushedTexture(size) } : {}),
     clearcoat: m.id === 'black' ? 0.2 : 0.6,
     clearcoatRoughness: 0.2,
   });

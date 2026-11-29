@@ -7,14 +7,27 @@ import { generateProposals, uid, type Proposal } from '../lib/generator';
 import { postHeight } from '../lib/geometry';
 import { DEFAULT_PROFILE } from '../lib/recommend';
 import { emitGuideEvent } from '../lib/guideEvents';
+import { DEFAULT_ASSEMBLY, ITEM, type Assembly, type CollectionId } from '../data/collection';
 
 export type Stage = 'intro' | 'select' | 'world';
-export type Panel = null | 'profile' | 'configure' | 'materials' | 'proposals' | 'quote';
+export type Panel = null | 'profile' | 'collection' | 'configure' | 'materials' | 'proposals' | 'quote';
 
-export const CHAPTERS: { id: number; title: string; short: string; panel: Panel }[] = [
+/** kolejność wyświetlania; `id` jest stałe (panele odwołują się do id) */
+export const CHAPTERS: {
+  id: number;
+  title: string;
+  short: string;
+  panel: Panel;
+}[] = [
   { id: 0, title: 'Poznajemy kota', short: 'Kot', panel: null },
+  { id: 7, title: 'Kolekcja', short: 'Kolekcja', panel: 'collection' },
   { id: 1, title: 'Potrzeby', short: 'Potrzeby', panel: 'profile' },
-  { id: 2, title: 'Przestrzeń i konstrukcja', short: 'Przestrzeń', panel: null },
+  {
+    id: 2,
+    title: 'Przestrzeń i konstrukcja',
+    short: 'Przestrzeń',
+    panel: null,
+  },
   { id: 3, title: 'Elementy', short: 'Elementy', panel: 'configure' },
   { id: 4, title: 'Materiały', short: 'Materiały', panel: 'materials' },
   { id: 5, title: 'Gotowe projekty', short: 'Projekty', panel: 'proposals' },
@@ -73,6 +86,17 @@ interface State {
   introRevealed: boolean;
   /** aktywny przewodnik wybrany na podestach (stabilna tożsamość w całej aplikacji) */
   guide: CharacterId | null;
+  /** konstrukcja z modułów kolekcji */
+  assembly: Assembly;
+  /** co stoi w centrum świata: konstrukcja z kolekcji lub parametryczna */
+  buildMode: 'collection' | 'parametric';
+  assemblyNote: string | null;
+  setBuildMode(m: 'collection' | 'parametric'): void;
+  addModule(id: CollectionId): void;
+  removeModule(uid: string): void;
+  moveAxis(uid: string, dir: -1 | 1): void;
+  rotateModule(uid: string): void;
+  resetAssembly(): void;
   setGuide(id: CharacterId): void;
   setIntroRevealed(v: boolean): void;
 
@@ -134,6 +158,78 @@ export const useStore = create<State>((set, get) => {
     helpOpen: false,
     introRevealed: false,
     guide: null,
+    assembly: JSON.parse(JSON.stringify(DEFAULT_ASSEMBLY)),
+    buildMode: 'collection',
+    assemblyNote: null,
+    setBuildMode: (buildMode) => set({ buildMode }),
+    addModule: (id) => {
+      const a: Assembly = JSON.parse(JSON.stringify(get().assembly));
+      const it = ITEM[id];
+      const uid = `${id.slice(0, 2).toLowerCase()}${Date.now().toString(36).slice(-5)}`;
+      let note: string | null = `${it.label} dodano do konstrukcji.`;
+      if (it.role === 'axis') {
+        if (id === 'BASE' && a.axis.some((n) => n.id === 'BASE')) note = 'Konstrukcja ma już Bazę.';
+        else if (id === 'BASE') a.axis.unshift({ uid, id, rot: 0 });
+        else {
+          const top = a.axis[a.axis.length - 1];
+          const at = top && top.id === 'HIDEOUT' && id !== 'HIDEOUT' ? a.axis.length - 1 : a.axis.length;
+          a.axis.splice(at, 0, { uid, id, rot: 0 });
+        }
+      } else {
+        const conns = a.axis.filter((n) => n.id === 'UNIVERSAL_CONNECTOR').reverse();
+        let placed = false;
+        for (const c of conns) {
+          const free = [0, 1, 2, 3].find((k) => !a.side.some((s) => s.connector === c.uid && s.arm === k));
+          if (free !== undefined) {
+            a.side.push({ uid, id, connector: c.uid, arm: free });
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) note = conns.length ? 'Wszystkie ramiona łączników są zajęte — dodaj kolejny Łącznik uniwersalny.' : 'Moduły boczne mocuje się do Łącznika uniwersalnego — dodaj go najpierw.';
+      }
+      set({ assembly: a, assemblyNote: note, buildMode: 'collection' });
+    },
+    removeModule: (uid) => {
+      const a = get().assembly;
+      set({
+        assembly: {
+          axis: a.axis.filter((n) => n.uid !== uid),
+          side: a.side.filter((s) => s.uid !== uid && s.connector !== uid),
+        },
+        assemblyNote: a.side.some((s) => s.connector === uid) ? 'Usunięto łącznik razem z zamocowanymi do niego modułami.' : null,
+      });
+    },
+    moveAxis: (uid, dir) => {
+      const a: Assembly = JSON.parse(JSON.stringify(get().assembly));
+      const i = a.axis.findIndex((n) => n.uid === uid);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= a.axis.length) return;
+      [a.axis[i], a.axis[j]] = [a.axis[j], a.axis[i]];
+      set({ assembly: a, assemblyNote: null });
+    },
+    rotateModule: (uid) => {
+      const a: Assembly = JSON.parse(JSON.stringify(get().assembly));
+      const ax = a.axis.find((n) => n.uid === uid);
+      if (ax) ax.rot = (ax.rot + 45) % 360;
+      const s = a.side.find((n) => n.uid === uid);
+      if (s) {
+        // move to the next free arm of the same connector
+        for (let k = 1; k <= 3; k++) {
+          const arm = (s.arm + k) % 4;
+          if (!a.side.some((o) => o.connector === s.connector && o.arm === arm)) {
+            s.arm = arm;
+            break;
+          }
+        }
+      }
+      set({ assembly: a, assemblyNote: null });
+    },
+    resetAssembly: () =>
+      set({
+        assembly: JSON.parse(JSON.stringify(DEFAULT_ASSEMBLY)),
+        assemblyNote: null,
+      }),
     setGuide: (guide) => {
       set({ guide });
       emitGuideEvent('guideSelected', guide);
@@ -142,21 +238,37 @@ export const useStore = create<State>((set, get) => {
 
     setStage: (stage) => set({ stage }),
     chooseCharacter: (character) => {
-      set({ character, stage: 'world', chapter: 0, panel: null, helpOpen: true });
+      set({
+        character,
+        stage: 'world',
+        chapter: 0,
+        panel: null,
+        helpOpen: true,
+      });
       setTimeout(() => get().sayLine('greet'), 900);
     },
     goChapter: (n) => {
-      const ch = CHAPTERS[Math.max(0, Math.min(CHAPTERS.length - 1, n))];
+      const ch = CHAPTERS.find((c) => c.id === n) ?? CHAPTERS[0];
       set({ chapter: ch.id, panel: ch.panel, focus: null });
+      // the centre of the world follows the chapter: collection build vs parametric configurator
+      if (ch.panel === 'collection') set({ buildMode: 'collection' });
+      if (ch.panel === 'configure' || ch.panel === 'materials' || ch.panel === 'proposals') set({ buildMode: 'parametric' });
       const s = get();
       if (ch.id === 2) s.startTour();
       if (ch.id === 5 && s.proposals.length === 0) s.generate();
-      const kinds = ['greet', 'idle', 'tour', 'configure', 'materials', 'proposals', 'quote'] as const;
+      const kinds = ['greet', 'idle', 'tour', 'configure', 'materials', 'proposals', 'quote', 'configure'] as const;
       if (ch.id !== 2) s.sayLine(kinds[ch.id]);
     },
     setPanel: (panel) => set({ panel }),
     setQuality: (quality) => set({ quality }),
-    say: (text, who) => set({ dialog: { id: ++dialogId, who: who ?? get().character ?? 'system', text } }),
+    say: (text, who) =>
+      set({
+        dialog: {
+          id: ++dialogId,
+          who: who ?? get().character ?? 'system',
+          text,
+        },
+      }),
     sayLine: (kind) => {
       const c = get().character;
       if (!c) return;
@@ -181,7 +293,15 @@ export const useStore = create<State>((set, get) => {
         const hw = c.base.w / 2 - 6;
         const candidates = [-hw, hw, 0, -hw / 2, hw / 2];
         const x = candidates.find((cx) => !c.posts.some((p) => Math.abs(p.x - cx) < 14 && Math.abs(p.z) < 14)) ?? 0;
-        c.posts.push({ id, x: Math.round(x), z: 0, height: 120, toCeiling: false, climbable: true, diameter: 9 });
+        c.posts.push({
+          id,
+          x: Math.round(x),
+          z: 0,
+          height: 120,
+          toCeiling: false,
+          climbable: true,
+          diameter: 9,
+        });
       }),
     updatePost: (id, p) => mutate((c) => (c.posts = c.posts.map((q) => (q.id === id ? { ...q, ...p } : q)))),
     removePost: (id) =>
@@ -193,7 +313,14 @@ export const useStore = create<State>((set, get) => {
       const id = uid(t.slice(0, 2));
       mutate((c) => {
         const m = MODULES[t];
-        const e: StructureElement = { id, type: t, x: 0, z: 0, rot: 0, ...m.defaults };
+        const e: StructureElement = {
+          id,
+          type: t,
+          x: 0,
+          z: 0,
+          rot: 0,
+          ...m.defaults,
+        };
         const posts = [...c.posts].sort((a, b) => postHeight(b, c) - postHeight(a, c));
         const used = c.elements.filter((x) => x.postId).map((x) => x.y);
         const nextY = (start: number, limit: number) => {
@@ -248,7 +375,10 @@ export const useStore = create<State>((set, get) => {
       save(get().profile, get().config);
     },
     resetReference: () => get().loadConfig(REFERENCE_MODEL),
-    generate: () => set({ proposals: generateProposals(get().profile, undefined, get().config.ceilingHeight) }),
+    generate: () =>
+      set({
+        proposals: generateProposals(get().profile, undefined, get().config.ceilingHeight),
+      }),
     chooseProposal: (id) => {
       const p = get().proposals.find((x) => x.id === id);
       if (!p) return;

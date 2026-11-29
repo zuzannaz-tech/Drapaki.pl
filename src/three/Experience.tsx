@@ -13,7 +13,7 @@ export function Experience() {
   const quality = useStore((s) => s.quality);
   const setRevealed = useStore((s) => s.setIntroRevealed);
   // pause the heavy world loop while the proposals gallery renders its own previews
-  const paused = useStore((s) => s.stage === 'world' && s.panel === 'proposals');
+  const paused = useStore((s) => s.stage === 'world' && (s.panel === 'proposals' || s.panel === 'collection'));
   const hq = quality === 'high';
   const onReveal = useCallback(() => setRevealed(true), [setRevealed]);
 
