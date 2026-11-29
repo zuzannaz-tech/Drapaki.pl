@@ -46,7 +46,7 @@ export function QuotePanel() {
   const send = async () => {
     setBusy(true);
     try {
-      const r = await submitQuote({ contact, profile, config, estimate: est, validation: { errors: v.errors, warnings: v.warnings, issues: v.issues }, createdAt: new Date().toISOString(), version: 1 });
+      const r = await submitQuote({ contact, profile, config, assembly: useStore.getState().assembly, estimate: est, validation: { errors: v.errors, warnings: v.warnings, issues: v.issues }, createdAt: new Date().toISOString(), version: 1 });
       setStatus(r === 'sent' ? 'Zapytanie wysłane do pracowni.' : 'Backend zapytań nie jest jeszcze podłączony — specyfikacja projektu została zapisana jako plik JSON.');
       say(character === 'hania' ? 'Wysłane. Karton będzie mój. Ustalone.' : 'WYSŁANE! Czy to już? Już przyszło? Nie? A teraz?');
     } catch (e) {

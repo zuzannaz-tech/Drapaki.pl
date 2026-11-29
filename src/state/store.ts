@@ -131,6 +131,20 @@ interface State {
 }
 
 const persisted = load();
+
+// konstrukcja z kolekcji — zapisywana osobno (pomija moduły nieznane lub niedostępne)
+const ASSEMBLY_KEY = 'drapaki.assembly.v1';
+function loadAssembly(): Assembly | null {
+  try {
+    const raw = localStorage.getItem(ASSEMBLY_KEY);
+    if (!raw) return null;
+    const a = JSON.parse(raw) as Assembly;
+    const ok = (id: CollectionId) => !!ITEM[id] && ITEM[id].available;
+    return { axis: a.axis.filter((n) => ok(n.id)), side: a.side.filter((n) => ok(n.id)) };
+  } catch {
+    return null;
+  }
+}
 let dialogId = 0;
 
 export const useStore = create<State>((set, get) => {
@@ -158,7 +172,7 @@ export const useStore = create<State>((set, get) => {
     helpOpen: false,
     introRevealed: false,
     guide: null,
-    assembly: JSON.parse(JSON.stringify(DEFAULT_ASSEMBLY)),
+    assembly: loadAssembly() ?? JSON.parse(JSON.stringify(DEFAULT_ASSEMBLY)),
     buildMode: 'collection',
     assemblyNote: null,
     setBuildMode: (buildMode) => set({ buildMode }),
@@ -386,4 +400,13 @@ export const useStore = create<State>((set, get) => {
       get().loadConfig(p.config);
     },
   };
+});
+
+useStore.subscribe((s, prev) => {
+  if (s.assembly === prev.assembly) return;
+  try {
+    localStorage.setItem(ASSEMBLY_KEY, JSON.stringify(s.assembly));
+  } catch {
+    /* storage unavailable — ignore */
+  }
 });

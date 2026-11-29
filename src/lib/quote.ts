@@ -1,4 +1,5 @@
 import type { CatProfile, StructureConfig } from '../data/types';
+import type { Assembly } from '../data/collection';
 import type { Estimate } from './pricing';
 import type { ValidationResult } from './validation';
 
@@ -13,6 +14,8 @@ export interface QuoteRequest {
   contact: { name: string; email: string; city: string; notes: string };
   profile: CatProfile;
   config: StructureConfig;
+  /** konstrukcja z modułów kolekcji Boska Anomalia */
+  assembly?: Assembly;
   estimate: Estimate;
   validation: Pick<ValidationResult, 'errors' | 'warnings' | 'issues'>;
   createdAt: string;

@@ -27,6 +27,12 @@ export interface CollectionItem {
   id: CollectionId;
   /** nazwa dostarczonego pliku (null = model niedostarczony) */
   sourceFile: string | null;
+  /** czy model da się wczytać (plik kompletny lub odzyskany) */
+  available: boolean;
+  /** problem z dostarczonym plikiem — pokazywany w interfejsie */
+  fileIssue?: string;
+  /** moduł rozpinany: drugi koniec wymaga drugiego punktu mocowania (niezweryfikowane) */
+  spans?: boolean;
   label: string;
   role: 'axis' | 'side';
   purpose: string;
@@ -44,6 +50,7 @@ export const COLLECTION: CollectionItem[] = [
   {
     id: 'BASE',
     sourceFile: 'BA_BASE_WEB.glb',
+    available: true,
     label: 'Baza',
     role: 'axis',
     purpose: 'Okrągła podstawa z drewna z centralnym gniazdem — fundament każdej konstrukcji.',
@@ -53,6 +60,7 @@ export const COLLECTION: CollectionItem[] = [
   {
     id: 'MODULAR_POST',
     sourceFile: 'BA_MODULAR_POST_WEB.glb',
+    available: true,
     label: 'Słupek modułowy',
     role: 'axis',
     purpose: 'Słupek owinięty sizalem z mosiężnymi trzpieniami — wspinaczka, drapanie i nośna oś konstrukcji.',
@@ -63,6 +71,7 @@ export const COLLECTION: CollectionItem[] = [
   {
     id: 'UNIVERSAL_CONNECTOR',
     sourceFile: 'BA_UNIVERSAL_CONNECTOR_WEB.glb',
+    available: true,
     label: 'Łącznik uniwersalny',
     role: 'axis',
     purpose: 'Czteroramienny węzeł systemu: łączy słupki w osi i przyjmuje moduły boczne na końcach ramion.',
@@ -77,31 +86,41 @@ export const COLLECTION: CollectionItem[] = [
   },
   {
     id: 'PLATFORM',
-    sourceFile: null,
-    label: 'Podest',
+    sourceFile: 'BA_PLATFORM_WALL_BED_WEB.glb',
+    available: false,
+    fileIssue: 'Plik dotarł niekompletny (1,9 MB i 7,3 MB z 27,0 MB) — brak geometrii i tekstur. Prześlij plik ponownie.',
+    label: 'Platform',
     role: 'side',
     purpose: 'Płaska platforma do obserwacji i odpoczynku.',
     dimensionsMm: null,
   },
   {
     id: 'RUNWAY_BRIDGE',
-    sourceFile: null,
-    label: 'Mostek',
+    sourceFile: 'BA_RUNWAY_BRIDGE_WEB.glb',
+    available: true,
+    fileIssue: 'Plik dotarł niekompletny (15,5 MB z 20,1 MB): geometria i tekstura koloru są kompletne, brak mapy normalnych i mapy chropowatości. Wersja tymczasowa — prześlij plik ponownie.',
+    spans: true,
+    label: 'Runway Bridge',
     role: 'side',
-    purpose: 'Przejście między dwiema osiami konstrukcji.',
+    purpose: 'Drabinkowe przejście z podestami na obu końcach — łączy dwa punkty konstrukcji.',
     dimensionsMm: null,
+    bracket: { point: [-0.9195, 0.0172, -0.022], dir: [-1, 0, 0] },
   },
   {
     id: 'RIBBON',
-    sourceFile: null,
-    label: 'Wstęga',
+    sourceFile: 'BA_RIBBON_CURVED_PERCH_WEB.glb',
+    available: true,
+    spans: true,
+    label: 'Ribbon',
     role: 'side',
-    purpose: 'Organiczna rampa do wspinania i drapania.',
+    purpose: 'Falista deska z sizalem z uchwytami na obu końcach — organiczna rampa do wspinania i drapania.',
     dimensionsMm: null,
+    bracket: { point: [-0.9206, 0.1366, 0.0047], dir: [-1, 0, 0] },
   },
   {
     id: 'NEST_SLING',
     sourceFile: 'BA_NEST_SLING_WEB.glb',
+    available: true,
     label: 'Hamak',
     role: 'side',
     purpose: 'Tkanina rozpięta na giętej ramie, mocowana jednym uchwytem do ramienia łącznika.',
@@ -111,6 +130,7 @@ export const COLLECTION: CollectionItem[] = [
   {
     id: 'NEST_BASKET',
     sourceFile: 'BA_NEST_BASKET_WEB.glb',
+    available: true,
     label: 'Kosz-legowisko',
     role: 'side',
     purpose: 'Głęboka misa z miękkim wkładem — otulające legowisko na wysokości.',
@@ -120,6 +140,7 @@ export const COLLECTION: CollectionItem[] = [
   {
     id: 'CLOUD_REST',
     sourceFile: 'BA_CLOUD_REST_WEB.glb',
+    available: true,
     label: 'Chmura',
     role: 'side',
     purpose: 'Szerokie, płaskie miejsce do odpoczynku z wysokim oparciem.',
@@ -129,6 +150,7 @@ export const COLLECTION: CollectionItem[] = [
   {
     id: 'HIDEOUT',
     sourceFile: 'BA_HIDEOUT_WEB.glb',
+    available: true,
     label: 'Kryjówka',
     role: 'axis',
     purpose: 'Zamknięta, ażurowa kula z listew z poduchą — schronienie z widokiem na świat.',
@@ -138,7 +160,7 @@ export const COLLECTION: CollectionItem[] = [
 ];
 
 export const ITEM = Object.fromEntries(COLLECTION.map((i) => [i.id, i])) as Record<CollectionId, CollectionItem>;
-export const hasModel = (id: CollectionId) => ITEM[id].sourceFile !== null;
+export const hasModel = (id: CollectionId) => ITEM[id].available;
 
 const asJson = import.meta.env.VITE_MODEL_FORMAT === 'gltf-json';
 // VITE_COLLECTION_LITE=1 → always the light LOD (hosts with upload limits, e.g. the private preview)
@@ -285,6 +307,9 @@ export function checkAssembly(a: Assembly): AssemblyIssue[] {
         level: 'error',
         text: `${ITEM[s.id].label}: brak łącznika do zamocowania.`,
       });
+  }
+  for (const id of new Set(a.side.map((s) => s.id))) {
+    if (ITEM[id].spans) out.push({ level: 'info', text: `${ITEM[id].label}: zamocowany jednym końcem do ramienia łącznika — mocowanie drugiego końca wymaga weryfikacji.` });
   }
   out.push({
     level: 'info',

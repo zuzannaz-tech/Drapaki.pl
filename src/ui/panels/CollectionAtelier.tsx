@@ -64,8 +64,8 @@ function ProductView({ id, hq }: { id: CollectionId; hq: boolean }) {
   if (!hasModel(id))
     return (
       <div className="atelier__missing">
-        <span className="eyebrow">Model 3D niedostarczony</span>
-        <p>Element „{ITEM[id].label}” pojawi się tutaj po otrzymaniu pliku modelu. Nie pokazujemy zastępczej bryły.</p>
+        <span className="eyebrow">{ITEM[id].fileIssue ? 'Plik modelu niekompletny' : 'Model 3D niedostarczony'}</span>
+        <p>{ITEM[id].fileIssue ?? `Element „${ITEM[id].label}” pojawi się tutaj po otrzymaniu pliku modelu.`} Nie pokazujemy zastępczej bryły.</p>
       </div>
     );
   return (
@@ -197,7 +197,8 @@ export function CollectionAtelier() {
                 <span className="atelier__num">{String(i + 1).padStart(2, '0')}</span>
                 <span className="atelier__name">{c.label}</span>
                 <span className="atelier__code">{c.id}</span>
-                {!hasModel(c.id) && <span className="atelier__flag">brak modelu</span>}
+                {!hasModel(c.id) && <span className="atelier__flag">{c.fileIssue ? 'plik uszkodzony' : 'brak modelu'}</span>}
+                {hasModel(c.id) && c.fileIssue && <span className="atelier__flag">wersja tymczasowa</span>}
               </button>
             ))}
           </nav>
@@ -221,6 +222,8 @@ export function CollectionAtelier() {
             <button className="btn btn--gold" disabled={!hasModel(active)} onClick={() => addModule(active)}>
               Dodaj do konstrukcji
             </button>
+            {it.fileIssue && <p className="atelier__issue-file">{it.fileIssue}</p>}
+            {it.spans && <p className="atelier__issue-file">Element rozpinany: w obecnym systemie mocowany jednym końcem do ramienia łącznika — mocowanie drugiego końca wymaga weryfikacji.</p>}
             {note && <p className="atelier__note">{note}</p>}
           </div>
         </div>
