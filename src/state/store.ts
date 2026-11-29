@@ -6,6 +6,7 @@ import type { CatProfile, CharacterId, ElementType, MaterialSelection, MountType
 import { generateProposals, uid, type Proposal } from '../lib/generator';
 import { postHeight } from '../lib/geometry';
 import { DEFAULT_PROFILE } from '../lib/recommend';
+import { emitGuideEvent } from '../lib/guideEvents';
 
 export type Stage = 'intro' | 'select' | 'world';
 export type Panel = null | 'profile' | 'configure' | 'materials' | 'proposals' | 'quote';
@@ -70,6 +71,9 @@ interface State {
   focus: string | null;
   helpOpen: boolean;
   introRevealed: boolean;
+  /** aktywny przewodnik wybrany na podestach (stabilna tożsamość w całej aplikacji) */
+  guide: CharacterId | null;
+  setGuide(id: CharacterId): void;
   setIntroRevealed(v: boolean): void;
 
   setStage(s: Stage): void;
@@ -129,6 +133,11 @@ export const useStore = create<State>((set, get) => {
     focus: null,
     helpOpen: false,
     introRevealed: false,
+    guide: null,
+    setGuide: (guide) => {
+      set({ guide });
+      emitGuideEvent('guideSelected', guide);
+    },
     setIntroRevealed: (introRevealed) => set({ introRevealed }),
 
     setStage: (stage) => set({ stage }),

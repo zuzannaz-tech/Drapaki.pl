@@ -29,7 +29,7 @@ function onFirstFrame(v: HTMLVideoElement, cb: () => void) {
   v.addEventListener('playing', () => requestAnimationFrame(() => requestAnimationFrame(once)), { once: true });
 }
 
-export function FilmIntro({ onIntroComplete }: { onIntroComplete: () => void }) {
+export function FilmIntro({ onIntroComplete, children }: { onIntroComplete: () => void; children?: React.ReactNode }) {
   const slots = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const vids = [useRef<HTMLVideoElement>(null), useRef<HTMLVideoElement>(null)];
   const [blocked, setBlocked] = useState(false);
@@ -68,6 +68,11 @@ export function FilmIntro({ onIntroComplete }: { onIntroComplete: () => void }) 
     const complete = () => {
       if (S.done) return;
       S.done = true;
+      // free the idle decoder; the active element keeps showing the final frame
+      const idle = el(1 - S.slot);
+      idle.pause();
+      idle.removeAttribute('src');
+      idle.load();
       completeRef.current();
     };
 
@@ -218,6 +223,7 @@ export function FilmIntro({ onIntroComplete }: { onIntroComplete: () => void }) 
             <video ref={vids[i]} muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-hidden="true" />
           </div>
         ))}
+        {children}
       </div>
       {blocked && (
         <button className="film__play" onClick={() => vids.forEach((r, i) => i === st.current.slot && r.current?.play().then(() => setBlocked(false)))} aria-label="Odtwórz intro">

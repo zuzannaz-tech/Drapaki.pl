@@ -308,3 +308,33 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .film__slot video[data-aspect='1:1'] { left: 0; right: 0; margin: 0 auto; width: auto; aspect-ratio: 1 / 1; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); }
 .film__play { position: absolute; z-index: 5; width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--gold); background: rgba(0,0,0,.5); color: var(--gold-hi); font-size: 20px; }
 .intro__end { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; pointer-events: auto; }
+
+/* ── guide choice on the pedestals (inside #film-stage) ─── */
+.guide { position: absolute; inset: 0; z-index: 4; }
+.pedestal-canvas { position: absolute !important; inset: 0; }
+.guide__glow { position: absolute; aspect-ratio: 2.4 / 1; transform: translate(-50%, -58%); border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255, 206, 150, 0.32), rgba(255, 190, 120, 0.1) 45%, transparent 70%); mix-blend-mode: screen; pointer-events: none; opacity: 0; animation: guideGlow 1.6s 0.1s ease-out forwards; transition: filter 0.6s, opacity 0.6s; }
+.guide__glow.is-on { filter: brightness(1.7) saturate(1.1); }
+@keyframes guideGlow { to { opacity: 1; } }
+.guide__label { position: absolute; top: 76%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 6px 12px; color: var(--ink); cursor: pointer; }
+.guide__name { font-family: var(--serif); font-size: clamp(14px, 2.1vw, 30px); font-weight: 300; letter-spacing: 0.08em; transition: color 0.4s; }
+.guide__role { white-space: nowrap; font-size: clamp(7px, 0.75vw, 10px); letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-faint); transition: color 0.4s; }
+.guide__label::after { content: ''; width: 0; height: 1px; background: var(--gold); margin-top: 4px; transition: width 0.5s ease; }
+.guide__label:hover .guide__name, .guide__label:focus-visible .guide__name { color: var(--gold-hi); }
+.guide__label.is-on .guide__name { color: var(--gold-hi); }
+.guide__label.is-on .guide__role { color: var(--gold); }
+.guide__label.is-on::after { width: 60%; }
+.guide__label:focus-visible { outline: 1px solid var(--line); outline-offset: 2px; }
+.guide__hint { position: absolute; left: 50%; bottom: 3.5%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; white-space: nowrap; font-size: clamp(8px, 0.85vw, 11px); letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-dim); }
+.guide__hint b { color: var(--gold-hi); font-weight: 500; }
+.guide__link { background: none; border: 0; border-bottom: 1px solid var(--line); padding: 2px 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); cursor: pointer; }
+.guide__link:hover, .guide__link:focus-visible { color: var(--gold-hi); border-color: var(--gold); outline: none; }
+.guide__replay { border: 0; font-size: 1.4em; letter-spacing: 0; color: var(--ink-faint); }
+/* portrait phones: the 16:9 frame is a thin band — names and hint move below it */
+@media (max-aspect-ratio: 1/1) {
+  .guide__label { top: calc(100% + 14px); }
+  .guide__label[data-side='left'] { left: 26% !important; }
+  .guide__label[data-side='right'] { left: 74% !important; }
+  .guide__name { font-size: 22px; }
+  .guide__role { font-size: 8px; }
+  .guide__hint { bottom: auto; top: calc(100% + 92px); font-size: 9px; letter-spacing: 0.2em; gap: 10px; flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; width: 92vw; }
+}

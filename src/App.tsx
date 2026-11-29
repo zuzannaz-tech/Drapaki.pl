@@ -6,6 +6,7 @@ import { IntroOverlay } from './ui/IntroOverlay';
 import { FilmIntro } from './ui/FilmIntro';
 
 const loadExperience = () => import('./three/Experience');
+const GuideChoice = lazy(() => import('./ui/GuideChoice').then((m) => ({ default: m.GuideChoice })));
 const CharacterSelect = lazy(() => import('./ui/CharacterSelect').then((m) => ({ default: m.CharacterSelect })));
 const WorldHUD = lazy(() => import('./ui/WorldHUD').then((m) => ({ default: m.WorldHUD })));
 const Experience = lazy(() => loadExperience().then((m) => ({ default: m.Experience })));
@@ -56,17 +57,24 @@ export default function App() {
 function MainApp() {
   const stage = useStore((s) => s.stage);
   const setRevealed = useStore((s) => s.setIntroRevealed);
+  const revealed = useStore((s) => s.introRevealed);
   // onIntroComplete: hook for stage 2 (cats appear on the pedestals); prefetch the 3D scene now
   const onIntroComplete = () => {
     setRevealed(true);
-    loadExperience();
-    import('./ui/CharacterSelect');
+    import('./ui/GuideChoice');
+    import('./three/pedestal/PedestalScene');
   };
   const curtain = useCurtain((s) => s.on);
   return (
     <>
       {stage === 'intro' ? (
-        <FilmIntro onIntroComplete={onIntroComplete} />
+        <FilmIntro onIntroComplete={onIntroComplete}>
+          {revealed && (
+            <Suspense fallback={null}>
+              <GuideChoice />
+            </Suspense>
+          )}
+        </FilmIntro>
       ) : (
         <Suspense fallback={null}>
           <Experience />
