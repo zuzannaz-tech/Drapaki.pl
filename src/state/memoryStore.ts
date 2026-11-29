@@ -23,7 +23,12 @@ export const useMemory = create<MemoryState>((set, get) => ({
   openMemory: (m) => set({ open: m, hint: null }),
   close: () => set({ open: null }),
   suggest: (module, force = false) => {
-    const s = get();
+    let s = get();
+    // zmiana modułu: wspomnienie innego modułu zamyka się, zanim pojawi się nowa podpowiedź
+    if (s.open && !s.open.modules.includes(module)) {
+      set({ open: null });
+      s = get();
+    }
     if (s.open || (!force && s.hinted.has(module))) return;
     const memory = memoriesFor(module, useStore.getState().guide)[0];
     if (!memory) return;

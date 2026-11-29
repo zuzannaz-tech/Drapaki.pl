@@ -64,11 +64,12 @@ export const MEMORIES: Memory[] = [
   // ── film produktowy (bez kota) ──
   m('generation_VpqnJSMHmGYfe7QPaGUF.mp4', { cats: [], modules: ['MODULAR_POST', 'UNIVERSAL_CONNECTOR', 'BASE'], duration: D, aspect: '1:1', action: 'Słupek, łącznik i podstawa składają się w jedną oś.', status: 'verified', kind: 'product', aiGenerated: true }),
   // ── do weryfikacji (nie pokazywane) ──
-  m('generation_BxHp22AlqJICxm0u8Znj.mp4', { cats: ['hania'], modules: [], duration: D, aspect: '3:4', action: 'Kot w hamaku zawieszonym na linach.', status: 'review', kind: 'memory', aiGenerated: true, reviewNote: 'Hamak wisi na linach — mocowanie inne niż w modelu NEST_SLING. Do potwierdzenia, czy to ten moduł.' }),
-  m('generation_R6CMTdlCoE2uD56JruUt.mp4', { cats: ['hania'], modules: [], duration: D, aspect: '3:4', action: 'Kot wchodzi do drewnianego domku z łukowym otworem.', status: 'review', kind: 'memory', aiGenerated: true, reviewNote: 'Domek z łukiem nie odpowiada kulistej kryjówce HIDEOUT. Brak modułu w kolekcji.' }),
+  m('generation_BxHp22AlqJICxm0u8Znj.mp4', { cats: ['hania'], modules: [], duration: D, aspect: '3:4', action: 'Kot w hamaku zawieszonym na linach.', status: 'review', kind: 'memory', aiGenerated: true, reviewNote: 'Ten sam hamak (bouclé, drewniane końcówki, mosiężne pręty), ale podwieszony z góry na sznurach — model NEST_SLING ma sztywne ramię do łącznika. Do decyzji: wariant wiszący czy pominąć.' }),
+  m('generation_R6CMTdlCoE2uD56JruUt.mp4', { cats: [], modules: [], duration: D, aspect: '3:4', action: 'Kot wchodzi do drewnianego domku z łukowym otworem.', status: 'review', kind: 'memory', aiGenerated: true, reviewNote: 'Pełny drewniany domek z łukowym wejściem, stojący na podłodze — nie odpowiada ażurowej kuli HIDEOUT; brak takiego modułu w kolekcji. Kot: ciemny z pręgami, rozpoznanie niepewne (nie przypisano).' }),
 ];
 
-/** pominięte: duplikat generation_Crvk9r2ygR9K525fZy2C_1.mp4 (identyczna suma kontrolna), 5 klipów intro, nagranie ekranu */
+/** Projekt-bez-tytu-u-*: eksport z edytora (cicha ścieżka audio, 97 kl. / 24 kl/s jak pliki generation_*) — pochodzenie niepotwierdzone, bez etykiety AI.
+ *  pominięte: duplikat generation_Crvk9r2ygR9K525fZy2C_1.mp4 (identyczna suma kontrolna), 5 klipów intro, nagranie ekranu */
 export const MEMORY_EXCLUDED = ['generation_Crvk9r2ygR9K525fZy2C_1.mp4 (duplikat)', 'intro ×5 (public/intro, osobno)', 'nagranie ekranu (nie jest wspomnieniem)'];
 
 export const SHOWN = MEMORIES.filter((x) => x.status === 'verified');

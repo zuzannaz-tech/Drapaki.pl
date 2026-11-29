@@ -64,8 +64,15 @@ export const MODULE_SURFACES: Partial<Record<CollectionId, ModuleSurfaces>> = {
   NEST_BASKET: { wood: { mean: 0.2206 }, soft: { mean: 0.5299, kind: 'fabric' }, metal: { mean: 0.5712 } },
   CLOUD_REST: { wood: { mean: 0.289 }, soft: { mean: 0.6006, kind: 'fabric' } },
   HIDEOUT: { wood: { mean: 0.2768 }, soft: { mean: 0.6251, kind: 'fabric' } },
-  RIBBON: { wood: { mean: 0.3271 }, soft: { mean: 0.4399, kind: 'scratch' }, metal: { mean: 0.3259 } },
-  RUNWAY_BRIDGE: { wood: { mean: 0.2251 }, soft: { mean: 0.3989, kind: 'scratch' } },
+  // RIBBON: maska z geometrii: górna powierzchnia = sizal (jak w oryginalnym renderze), boki i spód = drewno — scripts/mask_islands.py RIBBON 4 --soft-up 0.35
+  RIBBON: { wood: { mean: 0.3218 }, soft: { mean: 0.4062, kind: 'scratch' }, metal: { mean: 0.3217 } },
+};
+
+/** moduły bez wiarygodnego podziału powierzchni — zmiana materiału wyłączona, z wyjaśnieniem */
+export const MATERIALS_UNAVAILABLE: Partial<Record<CollectionId, string>> = {
+  RUNWAY_BRIDGE:
+    'Zmiana materiałów jest wyłączona: plik modelu dotarł bez map normalnych i chropowatości, a tekstura koloru jest jednolicie beżowa — nie da się wiarygodnie rozdzielić drewna od powierzchni do drapania. Wymaga pełnego pliku.',
+  PLATFORM: 'Plik modelu jest niekompletny — materiały będą dostępne po otrzymaniu pełnego pliku.',
 };
 
 export const SURFACE_LABEL = (s: Surface, kind?: SoftKind) => (s === 'wood' ? 'Drewno' : s === 'metal' ? 'Metal' : kind === 'scratch' ? 'Powierzchnia do drapania' : 'Tkanina');

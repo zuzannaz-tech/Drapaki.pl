@@ -432,7 +432,8 @@ export function CatController({ character, placed, pois, extra }: Props) {
             if (k >= 1) {
               catRt.pos.set(a.x, a.y, a.z);
               catRt.perchId = a.perch?.id ?? null;
-              if (a.perch) emitGuideEvent('catLanded', { cat: character, perchId: a.perch.id, elementId: a.perch.elementId });
+              // only the final landing of a jump chain counts (intermediate perches are just the way up)
+              if (a.perch && !queue.current.some((q) => q.t === 'jump')) emitGuideEvent('catLanded', { cat: character, perchId: a.perch.id, elementId: a.perch.elementId });
               catRt.grounded = !a.perch;
               catRt.anim = 'idle';
               catRt.jumpT = 0;

@@ -256,7 +256,7 @@ export function WorldScene() {
       <Sparkles count={hq ? 160 : 50} scale={[12, 4, 12]} position={[0, 2, 0]} size={2.2} speed={0.25} color="#d9b46a" opacity={0.6} />
 
       {fromCollection ? (
-        <CollectionAssembly assembly={assembly} />
+        <CollectionAssembly assembly={assembly} onSelect={onSelect} />
       ) : (
         <Structure config={config} hq={hq} selectedId={panel === 'configure' || panel === 'materials' ? selectedId : null} onSelect={onSelect} />
       )}

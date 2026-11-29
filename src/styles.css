@@ -450,11 +450,11 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
   .memory--tall .memory__frame video { height: 22vh; width: auto; }
   .memory--tall figcaption { max-width: 52vw; }
   .memory__frame video { max-height: 24vh; object-fit: contain; }
-  .memory--world { right: 10px; top: 62px; width: 58vw; }
+  .memory--world { left: 10px; right: auto; top: 62px; bottom: auto; width: min(58vw, calc(100vw - 170px)); }
   .memory--world.memory--tall { width: fit-content; }
   .memory__text { font-size: 14px; }
   .memory-hint { left: 10px; bottom: 34px; }
-  .memory-hint--world { right: 10px; top: 62px; }
+  .memory-hint--world { left: 10px; right: auto; top: 62px; bottom: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .memory__frame { transition: none; } }
 .atelier__buildcol { display: contents; }

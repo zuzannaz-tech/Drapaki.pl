@@ -7,7 +7,7 @@ import { COLLECTION, ITEM, assemblyHeight, checkAssembly, hasModel, layout, type
 import { memoriesFor } from '../../data/memories';
 import { useMemory } from '../../state/memoryStore';
 import { MemoryFragment, MemoryHint, useCompact } from '../memory/MemoryFragment';
-import { FINISHES, MODULE_SURFACES, SURFACE_GROUP, SURFACE_LABEL, type Surface } from '../../data/collectionMaterials';
+import { FINISHES, MATERIALS_UNAVAILABLE, MODULE_SURFACES, SURFACE_GROUP, SURFACE_LABEL, type Surface } from '../../data/collectionMaterials';
 import { useStore } from '../../state/store';
 import { CollectionAssembly, CollectionModel } from '../../three/collection/CollectionAssembly';
 
@@ -199,7 +199,7 @@ function FinishPicker({ uid }: { uid: string }) {
   const node = [...assembly.axis, ...assembly.side].find((n) => n.uid === uid);
   if (!node) return null;
   const surf = MODULE_SURFACES[node.id];
-  if (!surf) return <p className="faint atelier__note">Dla tego modułu nie ma jeszcze map powierzchni.</p>;
+  if (!surf) return <p className="atelier__issue-file">{MATERIALS_UNAVAILABLE[node.id] ?? 'Dla tego modułu nie ma jeszcze map powierzchni.'}</p>;
   const list = (['wood', 'soft', 'metal'] as Surface[]).filter((k) => surf[k]);
   return (
     <div className="atelier__finish">

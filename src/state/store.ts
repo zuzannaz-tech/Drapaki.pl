@@ -437,3 +437,5 @@ useStore.subscribe((s, prev) => {
     /* storage unavailable — ignore */
   }
 });
+
+if (import.meta.env.DEV) (window as unknown as { __baStore: typeof useStore }).__baStore = useStore;

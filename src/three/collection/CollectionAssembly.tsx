@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Suspense, useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 import { ITEM, WORK_SCALE, collectionUrl, layout, type Assembly, type CollectionId } from '../../data/collection';
 import type { Obstacle, Perch } from '../world/navigation';
 import type { ModuleFinish } from '../../data/collectionMaterials';
@@ -93,9 +94,11 @@ export function CollectionAssembly({ assembly, hq = false, selected, onSelect }:
   const finishes = useMemo(() => Object.fromEntries([...assembly.axis, ...assembly.side].map((n) => [n.uid, n.finish])), [assembly]);
   return (
     <group>
+      {import.meta.env.DEV && <DevProbe />}
       {placements.map((p) => (
         <group
           key={p.uid}
+          userData={{ baUid: p.uid, baId: p.id }}
           position={p.position}
           rotation={[0, p.rotationY, 0]}
           onClick={
@@ -116,6 +119,18 @@ export function CollectionAssembly({ assembly, hq = false, selected, onSelect }:
       ))}
     </group>
   );
+}
+
+/** tylko DEV: udostępnia scenę testom automatycznym (renderowanie pojedynczego modułu i odczyt pikseli) */
+function DevProbe() {
+  const { scene, camera, gl } = useThree();
+  useEffect(() => {
+    const w = window as unknown as { __baScenes?: Set<object> };
+    const entry = { scene, camera, gl };
+    (w.__baScenes ??= new Set()).add(entry);
+    return () => void w.__baScenes?.delete(entry);
+  }, [scene, camera, gl]);
+  return null;
 }
 
 function SelectionRing({ id }: { id: CollectionId }) {
