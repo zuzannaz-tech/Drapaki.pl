@@ -78,7 +78,7 @@ export function IntroScene({ onReveal }: { onReveal: () => void }) {
     }
     tl.to(fx.current, { sweep: 1.5, duration: t, ease: 'none' }, 0);
     tl.to(fx.current, { cats: 1, duration: 1.4, ease: 'back.out(1.6)' }, t - 1.6);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) tl.progress(1);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || useStore.getState().stage !== 'intro') tl.progress(1);
     introCtl.skip = () => {
       if (tl.progress() < 1) tl.progress(1);
     };

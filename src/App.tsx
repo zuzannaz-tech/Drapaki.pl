@@ -1,11 +1,14 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from './state/store';
-import { Experience } from './three/Experience';
-import { CharacterSelect } from './ui/CharacterSelect';
 import { useCurtain } from './ui/curtain';
 import { IntroOverlay } from './ui/IntroOverlay';
-import { WorldHUD } from './ui/WorldHUD';
+import { FilmIntro } from './ui/FilmIntro';
+
+const loadExperience = () => import('./three/Experience');
+const CharacterSelect = lazy(() => import('./ui/CharacterSelect').then((m) => ({ default: m.CharacterSelect })));
+const WorldHUD = lazy(() => import('./ui/WorldHUD').then((m) => ({ default: m.WorldHUD })));
+const Experience = lazy(() => loadExperience().then((m) => ({ default: m.Experience })));
 
 const CatStudio = lazy(() => import('./ui/CatStudio').then((m) => ({ default: m.CatStudio })));
 function hasWebGL() {
@@ -52,19 +55,34 @@ export default function App() {
 
 function MainApp() {
   const stage = useStore((s) => s.stage);
+  const setRevealed = useStore((s) => s.setIntroRevealed);
+  // onIntroComplete: hook for stage 2 (cats appear on the pedestals); prefetch the 3D scene now
+  const onIntroComplete = () => {
+    setRevealed(true);
+    loadExperience();
+    import('./ui/CharacterSelect');
+  };
   const curtain = useCurtain((s) => s.on);
   return (
     <>
-      <Experience />
-      {stage !== 'world' && (
+      {stage === 'intro' ? (
+        <FilmIntro onIntroComplete={onIntroComplete} />
+      ) : (
+        <Suspense fallback={null}>
+          <Experience />
+        </Suspense>
+      )}
+      {stage === 'select' && (
         <div className="brand" aria-hidden>
           <span className="brand__mark">DRAPAKI</span>
           <span className="brand__sub">Cat Architecture Studio</span>
         </div>
       )}
       <AnimatePresence>{stage === 'intro' && <IntroOverlay key="intro" />}</AnimatePresence>
-      {stage === 'select' && <CharacterSelect />}
-      {stage === 'world' && <WorldHUD />}
+      <Suspense fallback={null}>
+        {stage === 'select' && <CharacterSelect />}
+        {stage === 'world' && <WorldHUD />}
+      </Suspense>
       <AnimatePresence>
         {curtain && <motion.div key="curtain" className="curtain" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 1.1 } }} transition={{ duration: 0.6 }} />}
       </AnimatePresence>
