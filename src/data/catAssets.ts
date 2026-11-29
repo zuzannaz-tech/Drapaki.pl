@@ -52,4 +52,9 @@ export const CAT_ASSETS: Record<CharacterId, CatAsset> = {
   },
 };
 
-export const catModelUrl = (id: CharacterId, hq: boolean) => import.meta.env.BASE_URL + (hq ? CAT_ASSETS[id].hq : CAT_ASSETS[id].lite);
+// VITE_MODEL_FORMAT=gltf-json → the same models as self-contained glTF JSON (hosts without .glb support)
+const asJson = import.meta.env.VITE_MODEL_FORMAT === 'gltf-json';
+export const catModelUrl = (id: CharacterId, hq: boolean) => {
+  const p = hq ? CAT_ASSETS[id].hq : CAT_ASSETS[id].lite;
+  return import.meta.env.BASE_URL + (asJson ? p.replace(/\.glb$/, '.gltf.json') : p);
+};
