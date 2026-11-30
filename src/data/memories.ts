@@ -15,7 +15,9 @@ import type { CollectionId } from './collection';
 // ─────────────────────────────────────────────────────────────
 
 export type MemoryCat = 'hania' | 'skaza';
-export type MemoryStatus = 'verified' | 'review';
+/** verified = w katalogu i świecie · variant = wspomnienie wariantu montażu bez modelu 3D (poza katalogiem)
+ *  inspiration = archiwum inspiracji, potencjalny przyszły produkt · review = czeka na decyzję */
+export type MemoryStatus = 'verified' | 'variant' | 'inspiration' | 'review';
 
 export interface Memory {
   id: string;
@@ -32,6 +34,8 @@ export interface Memory {
   /** 'unknown' = nazwa pliku nie wskazuje źródła; etykieta tylko przy true */
   aiGenerated: boolean | 'unknown';
   reviewNote?: string;
+  /** wariant montażu spoza katalogu (np. NEST_SLING_SUSPENDED) — miejsce na przyszły model */
+  variant?: { id: string; baseModule: CollectionId };
 }
 
 const m = (file: string, o: Omit<Memory, 'id' | 'file' | 'poster'>): Memory => ({
@@ -63,9 +67,9 @@ export const MEMORIES: Memory[] = [
   m('generation_86QgYlpE1q0Qp3fu0yFQ.mp4', { cats: ['hania', 'skaza'], modules: ['CLOUD_REST'], duration: D, aspect: '3:4', action: 'Oba koty leżą razem na legowisku w słońcu.', status: 'verified', kind: 'memory', aiGenerated: true }),
   // ── film produktowy (bez kota) ──
   m('generation_VpqnJSMHmGYfe7QPaGUF.mp4', { cats: [], modules: ['MODULAR_POST', 'UNIVERSAL_CONNECTOR', 'BASE'], duration: D, aspect: '1:1', action: 'Słupek, łącznik i podstawa składają się w jedną oś.', status: 'verified', kind: 'product', aiGenerated: true }),
-  // ── do weryfikacji (nie pokazywane) ──
-  m('generation_BxHp22AlqJICxm0u8Znj.mp4', { cats: ['hania'], modules: [], duration: D, aspect: '3:4', action: 'Kot w hamaku zawieszonym na linach.', status: 'review', kind: 'memory', aiGenerated: true, reviewNote: 'Ten sam hamak (bouclé, drewniane końcówki, mosiężne pręty), ale podwieszony z góry na sznurach — model NEST_SLING ma sztywne ramię do łącznika. Do decyzji: wariant wiszący czy pominąć.' }),
-  m('generation_R6CMTdlCoE2uD56JruUt.mp4', { cats: [], modules: [], duration: D, aspect: '3:4', action: 'Kot wchodzi do drewnianego domku z łukowym otworem.', status: 'review', kind: 'memory', aiGenerated: true, reviewNote: 'Pełny drewniany domek z łukowym wejściem, stojący na podłodze — nie odpowiada ażurowej kuli HIDEOUT; brak takiego modułu w kolekcji. Kot: ciemny z pręgami, rozpoznanie niepewne (nie przypisano).' }),
+  // ── poza katalogiem (decyzje 4.1): wariant montażu i archiwum inspiracji — nie pokazywane ──
+  m('generation_BxHp22AlqJICxm0u8Znj.mp4', { cats: ['hania'], modules: [], variant: { id: 'NEST_SLING_SUSPENDED', baseModule: 'NEST_SLING' }, duration: D, aspect: '3:4', action: 'Hania wskakuje do hamaka zawieszonego na linach i układa się w nim.', status: 'variant', kind: 'memory', aiGenerated: true, reviewNote: 'Decyzja 4.1: wspomnienie Hani, wariant montażu NEST_SLING SUSPENDED (podwieszenie na linach). Nie jest dokładnym odpowiednikiem NEST_SLING (ramię) — bez modelu 3D i bez miejsca w katalogu.' }),
+  m('generation_R6CMTdlCoE2uD56JruUt.mp4', { cats: [], modules: [], duration: D, aspect: '3:4', action: 'Kot wchodzi do drewnianego domku z łukowym otworem.', status: 'inspiration', kind: 'memory', aiGenerated: true, reviewNote: 'Decyzja 4.1: archiwum inspiracji — potencjalny przyszły produkt (pełny drewniany domek z łukiem). Poza katalogiem i poza wspomnieniami HIDEOUT. Kot nieprzypisany do czasu potwierdzenia tożsamości.' }),
 ];
 
 /** Projekt-bez-tytu-u-*: eksport z edytora (cicha ścieżka audio, 97 kl. / 24 kl/s jak pliki generation_*) — pochodzenie niepotwierdzone, bez etykiety AI.
@@ -73,6 +77,9 @@ export const MEMORIES: Memory[] = [
 export const MEMORY_EXCLUDED = ['generation_Crvk9r2ygR9K525fZy2C_1.mp4 (duplikat)', 'intro ×5 (public/intro, osobno)', 'nagranie ekranu (nie jest wspomnieniem)'];
 
 export const SHOWN = MEMORIES.filter((x) => x.status === 'verified');
+/** wspomnienia wariantów montażu (przyszłe rozszerzenie kolekcji) i archiwum inspiracji */
+export const VARIANT_MEMORIES = MEMORIES.filter((x) => x.status === 'variant');
+export const INSPIRATIONS = MEMORIES.filter((x) => x.status === 'inspiration');
 
 /** wspomnienia modułu; preferuje aktualnego przewodnika */
 export function memoriesFor(id: CollectionId, guide?: MemoryCat | null): Memory[] {
