@@ -96,7 +96,10 @@ export function FollowCamera({ pois }: { pois: Poi[] }) {
     if (poi) {
       // blend between cat and POI so both stay in frame
       want.current.set((poi.x + catRt.pos.x) / 2, Math.max(poi.y, catRt.pos.y) * 0.7 + 0.25, (poi.z + catRt.pos.z) / 2);
-      dist = Math.min(dist, poi.camDist + catRt.pos.y * 0.6);
+      // portrait screens see ~half the horizontal angle: step back so side modules stay in frame (desktop: factor 1)
+      const aspect = (camera as THREE.PerspectiveCamera).aspect || 1;
+      const fit = aspect < 0.95 ? THREE.MathUtils.clamp(1.05 / aspect, 1, 2.2) : 1;
+      dist = Math.min(dist * fit, (poi.camDist + catRt.pos.y * 0.6) * fit);
     } else {
       want.current.set(catRt.pos.x, catRt.pos.y + 0.3, catRt.pos.z);
     }

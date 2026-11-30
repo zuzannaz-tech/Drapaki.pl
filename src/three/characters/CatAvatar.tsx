@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
+import '../../lib/previewModelLoader';
 import { SkeletonUtils } from 'three-stdlib';
 import { RIG_SPEC } from '../../data/anatomy';
 import type { CharacterDef } from '../../data/characters';
@@ -48,7 +49,7 @@ export function GltfCat({ def, rt, scene }: { def: CharacterDef; rt: CatRuntime;
 }
 
 function GltfOrFallback({ def, rt, url, shells, hq, accessory }: { def: CharacterDef; rt: CatRuntime; url: string; shells: number; hq: boolean; accessory?: boolean }) {
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(url, false, false); // no Draco/meshopt in our files — skips the WASM decoder (blocked by strict CSP)
   const report = useMemo(() => validateRig(scene, def.id), [scene, def.id]);
   if (!report.ok) {
     console.warn(`[CatAvatar] ${def.name}: GLB niezgodny ze specyfikacją`, report);

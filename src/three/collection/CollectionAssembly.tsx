@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Suspense, useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
+import '../../lib/previewModelLoader';
 import { useThree } from '@react-three/fiber';
 import { ITEM, WORK_SCALE, collectionUrl, layout, type Assembly, type CollectionId } from '../../data/collection';
 import type { Obstacle, Perch } from '../world/navigation';
@@ -17,7 +18,7 @@ const pendingRelease = new Map<string, ReturnType<typeof setTimeout>>();
 
 export function CollectionModel({ id, hq, dispose = false, ground = false, finish }: { id: CollectionId; hq: boolean; dispose?: boolean; ground?: boolean; finish?: ModuleFinish }) {
   const url = collectionUrl(id, hq);
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(url, false, false); // no Draco/meshopt in our files — skips the WASM decoder (blocked by strict CSP)
   const obj = useMemo(() => {
     const c = scene.clone(true);
     c.traverse((o) => {

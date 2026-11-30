@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, useGLTF } from '@react-three/drei';
+import '../../lib/previewModelLoader';
 import { CAT_ASSETS, catModelUrl } from '../../data/catAssets';
 import { PEDESTAL_ANCHORS } from '../../data/introManifest';
 import type { CharacterId } from '../../data/types';
@@ -66,7 +67,7 @@ interface CatProps {
 
 function PedestalCat({ id, at, hq, delay, selected, dimmed, onPick, onShown }: CatProps) {
   const asset = CAT_ASSETS[id];
-  const { scene } = useGLTF(catModelUrl(id, hq));
+  const { scene } = useGLTF(catModelUrl(id, hq), false, false); // no Draco/meshopt in our files
   const body = useRef<THREE.Group>(null);
   const spot = useRef<THREE.SpotLight>(null);
   const rim = useRef<THREE.PointLight>(null);
