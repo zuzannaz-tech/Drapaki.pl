@@ -26,13 +26,7 @@ export interface IntroClip {
 }
 
 export const INTRO_CLIPS: IntroClip[] = [
-  {
-    id: 'intro_01',
-    src: 'intro/1000104657.mp4',
-    aspect: '1:1',
-    note: 'Ciemność, światło, centralny podest (960×960, 4,04 s).',
-    transitionIn: { type: 'cut' },
-  },
+  // intro_01 (1000104657, kadr frontalny) usunięty na prośbę właścicielki — inna perspektywa niż reszta; intro zaczyna się od 02
   {
     id: 'intro_02',
     src: 'intro/1000104653.mp4',
